@@ -33,7 +33,15 @@ export default function HomePage() {
           </div>
           <span className="font-heading text-sm font-semibold">TCE AI Assessment Tool</span>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-fg hover:bg-primary-hover transition-colors"
+          >
+            Sign in
+          </Link>
+          <ThemeToggle />
+        </div>
       </header>
 
       <main className="flex-1 flex flex-col items-center justify-center px-4 py-12">
