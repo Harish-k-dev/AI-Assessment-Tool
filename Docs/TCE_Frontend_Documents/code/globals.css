@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Colour tokens as HSL channels (shadcn/ui compatible). Use as hsl(var(--primary)). */
+:root {
+  --primary: 0 100% 26%;
+  --primary-hover: 0 100% 21%;
+  --primary-fg: 0 0% 100%;
+  --secondary: 214 60% 16%;
+  --secondary-fg: 0 0% 100%;
+  --accent: 45 100% 50%;
+  --accent-fg: 214 60% 16%;
+  --bg: 220 20% 97%;
+  --surface: 0 0% 100%;
+  --border: 0 0% 85%;
+  --fg: 218 31% 15%;
+  --muted-fg: 220 15% 40%;
+  --success: 152 61% 30%;
+  --success-fg: 0 0% 100%;
+  --warning: 38 100% 36%;
+  --warning-fg: 39 100% 5%;
+  --danger: 3 71% 41%;
+  --danger-fg: 0 0% 100%;
+  --ring: 214 60% 16%;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --primary: 0 62% 68%;
+  --primary-hover: 0 67% 76%;
+  --primary-fg: 217 52% 10%;
+  --secondary: 215 40% 73%;
+  --secondary-fg: 217 52% 10%;
+  --accent: 45 100% 50%;
+  --accent-fg: 214 60% 16%;
+  --bg: 217 52% 10%;
+  --surface: 214 60% 16%;
+  --border: 217 37% 26%;
+  --fg: 217 39% 94%;
+  --muted-fg: 218 21% 67%;
+  --success: 151 49% 54%;
+  --success-fg: 217 52% 10%;
+  --warning: 45 100% 50%;
+  --warning-fg: 214 60% 16%;
+  --danger: 3 78% 73%;
+  --danger-fg: 217 52% 10%;
+  --ring: 45 100% 50%;
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-bg text-fg antialiased; font-family: var(--font-body), system-ui, sans-serif; }
+  h1, h2, h3, h4 { font-family: var(--font-heading), system-ui, sans-serif; @apply text-secondary font-semibold; }
+  :focus-visible { @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-bg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
