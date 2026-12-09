@@ -1,0 +1,101 @@
+import uuid
+from datetime import datetime, timezone
+
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db.models import (
+    Assignment,
+    AssignmentStatus,
+    EvalStatus,
+    Evaluation,
+    Submission,
+    SubmissionStatus,
+)
+from app.services.audit import write_audit
+from app.services.state import InvalidTransition, transition
+
+
+def queue_submission_evaluation(db: Session, sub: Submission, assignment: Assignment) -> Evaluation | None:
+    """Idempotently create a QUEUED Evaluation row for (submission_id, rubric_version)."""
+    existing = (
+        db.query(Evaluation)
+        .filter(
+            Evaluation.submission_id == sub.id,
+            Evaluation.rubric_version == assignment.rubric_version,
+            Evaluation.status.in_([EvalStatus.QUEUED, EvalStatus.RUNNING, EvalStatus.DONE]),
+        )
+        .first()
+    )
+    if existing:
+        return None
+
+    settings = get_settings()
+    ev = Evaluation(
+        submission_id=sub.id,
+        rubric_version=assignment.rubric_version,
+        provider=settings.ai_provider,
+        model=settings.ai_model,
+        status=EvalStatus.QUEUED,
+    )
+    db.add(ev)
+    if sub.status in {SubmissionStatus.SUBMITTED, SubmissionStatus.EVAL_FAILED, SubmissionStatus.AI_EVALUATED, SubmissionStatus.NEEDS_MANUAL, SubmissionStatus.FACULTY_REVIEWED}:
+        sub.status = SubmissionStatus(
+            transition("submission", sub.status.value, SubmissionStatus.EVALUATING.value)
+        )
+    db.flush()
+    return ev
+
+
+def start_assignment_evaluation(db: Session, assignment_id: uuid.UUID) -> list[uuid.UUID]:
+    """Claim an assignment at deadline and queue all latest submissions."""
+    assignment = db.query(Assignment).filter(Assignment.id == assignment_id).first()
+    if not assignment:
+        raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Assignment not found."}})
+
+    if assignment.status == AssignmentStatus.PUBLISHED:
+        assignment.status = AssignmentStatus(
+            transition("assignment", assignment.status.value, AssignmentStatus.CLOSED.value)
+        )
+    try:
+        assignment.status = AssignmentStatus(
+            transition("assignment", assignment.status.value, AssignmentStatus.EVALUATING.value)
+        )
+    except InvalidTransition as exc:
+        raise HTTPException(409, detail={"error": {"code": "STATE_CONFLICT", "message": str(exc)}}) from exc
+
+    subs = (
+        db.query(Submission)
+        .filter(Submission.assignment_id == assignment.id, Submission.is_latest.is_(True))
+        .all()
+    )
+    eval_ids: list[uuid.UUID] = []
+    for sub in subs:
+        ev = queue_submission_evaluation(db, sub, assignment)
+        if ev:
+            eval_ids.append(ev.id)
+
+    write_audit(
+        db,
+        actor_id=None,
+        action="ASSIGNMENT_START_EVALUATION",
+        entity="assignments",
+        entity_id=assignment.id,
+        after={"queued_evaluations": len(eval_ids)},
+    )
+    db.flush()
+    return eval_ids
+
+
+def find_due_assignments(db: Session, now: datetime | None = None) -> list[Assignment]:
+    now = now or datetime.now(timezone.utc)
+    return (
+        db.query(Assignment)
+        .filter(
+            Assignment.status == AssignmentStatus.PUBLISHED,
+            Assignment.deadline.isnot(None),
+            Assignment.deadline <= now,
+        )
+        .all()
+    )
