@@ -1,0 +1,257 @@
+// TCE Assignment Evaluation Platform, schema v1. Paste into https://dbdiagram.io
+Enum user_role {
+  ADMIN
+  FACULTY
+  STUDENT
+}
+Enum assignment_type {
+  WRITTEN
+  REPORT
+  GFORM
+  CODING
+}
+Enum assignment_status {
+  DRAFT
+  SAVED
+  PUBLISHED
+  CLOSED
+  EVALUATING
+  EVALUATED
+  MARKS_RELEASED
+}
+Enum submission_status {
+  SUBMITTED
+  EVALUATING
+  AI_EVALUATED
+  FACULTY_REVIEWED
+  RELEASED
+  EVAL_FAILED
+  NEEDS_MANUAL
+}
+Enum sample_kind {
+  REFERENCE_ANSWER
+  GOOD_SAMPLE
+  POOR_SAMPLE
+}
+Enum eval_status {
+  QUEUED
+  RUNNING
+  DONE
+  FAILED
+}
+Table users {
+  id uuid [pk, default: `gen_random_uuid()`]
+  email text [unique, not null]
+  name text [not null]
+  role user_role [not null]
+  register_no text
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table subjects {
+  id uuid [pk, default: `gen_random_uuid()`]
+  code text [unique, not null]
+  name text [not null]
+  department text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table faculty_subjects {
+  faculty_id uuid
+  subject_id uuid
+  indexes {
+    (faculty_id, subject_id) [pk]
+  }
+}
+Table enrollments {
+  student_id uuid
+  subject_id uuid
+  indexes {
+    (student_id, subject_id) [pk]
+  }
+}
+Table assignments {
+  id uuid [pk, default: `gen_random_uuid()`]
+  subject_id uuid [not null]
+  created_by uuid [not null]
+  type assignment_type [not null]
+  title text [not null]
+  instructions text
+  core_idea text
+  max_marks numeric(6,2) [not null]
+  deadline timestamptz
+  status assignment_status [not null, default: 'DRAFT']
+  is_group boolean [not null, default: false]
+  max_group_size int
+  late_penalty_per_day numeric(5,2) [not null, default: 0]
+  late_penalty_cap numeric(5,2) [not null, default: 100]
+  hard_cutoff_days int
+  show_ai_label boolean [not null, default: false]
+  rubric_version int [not null, default: 1]
+  config_json jsonb [not null, default: '{}']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table rubric_criteria {
+  id uuid [pk, default: `gen_random_uuid()`]
+  assignment_id uuid [not null]
+  position int [not null]
+  name text [not null]
+  description text
+  max_marks numeric(6,2) [not null]
+  levels_json jsonb [not null, default: '[]']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table sample_documents {
+  id uuid [pk, default: `gen_random_uuid()`]
+  assignment_id uuid [not null]
+  kind sample_kind [not null]
+  file_path text [not null]
+  extracted_text text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table groups {
+  id uuid [pk, default: `gen_random_uuid()`]
+  assignment_id uuid [not null]
+  name text [not null]
+  created_by uuid [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table group_members {
+  group_id uuid
+  student_id uuid
+  assignment_id uuid [not null]
+  indexes {
+    (group_id, student_id) [pk]
+  }
+}
+Table submissions {
+  id uuid [pk, default: `gen_random_uuid()`]
+  assignment_id uuid [not null]
+  student_id uuid
+  group_id uuid
+  attempt_no int [not null]
+  is_latest boolean [not null, default: true]
+  status submission_status [not null, default: 'SUBMITTED']
+  submitted_at timestamptz [not null, default: `now()`]
+  is_late boolean [not null, default: false]
+  hours_late numeric(8,2) [not null, default: 0]
+  file_path text
+  extracted_text text
+  extraction_quality text
+  gform_response_id text
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table evaluations {
+  id uuid [pk, default: `gen_random_uuid()`]
+  submission_id uuid [not null]
+  rubric_version int [not null]
+  provider text [not null]
+  model text [not null]
+  status eval_status [not null, default: 'QUEUED']
+  total_ai_marks numeric(6,2)
+  overall_confidence numeric(3,2)
+  raw_output_json jsonb
+  error text
+  started_at timestamptz
+  finished_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table criterion_scores {
+  id uuid [pk, default: `gen_random_uuid()`]
+  evaluation_id uuid [not null]
+  criterion_id uuid [not null]
+  ai_marks numeric(6,2) [not null]
+  final_marks numeric(6,2) [not null]
+  reason text [not null]
+  evidence text
+  confidence numeric(3,2)
+  flagged boolean [not null, default: false]
+  edited_by uuid
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table marks {
+  id uuid [pk, default: `gen_random_uuid()`]
+  submission_id uuid [not null]
+  student_id uuid [not null]
+  raw_total numeric(6,2) [not null]
+  penalty_percent numeric(5,2) [not null, default: 0]
+  final_total numeric(6,2) [not null]
+  remarks text
+  released_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_overridden boolean [not null, default: false]
+}
+Table notifications {
+  id uuid [pk, default: `gen_random_uuid()`]
+  user_id uuid [not null]
+  kind text [not null]
+  message text [not null]
+  link text
+  read_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table audit_log {
+  id bigserial [pk]
+  actor_id uuid
+  action text [not null]
+  entity text [not null]
+  entity_id uuid
+  before_json jsonb
+  after_json jsonb
+  at timestamptz [not null, default: `now()`]
+}
+Table google_tokens {
+  user_id uuid [pk]
+  refresh_token_encrypted text [not null]
+  scopes text [not null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+Table gform_unmatched {
+  id uuid [pk, default: `gen_random_uuid()`]
+  assignment_id uuid [not null]
+  response_id text [not null]
+  respondent_email text
+  submitted_at timestamptz
+  resolved_student_id uuid
+  created_at timestamptz [not null, default: `now()`]
+}
+Ref: faculty_subjects.faculty_id > users.id
+Ref: faculty_subjects.subject_id > subjects.id
+Ref: enrollments.student_id > users.id
+Ref: enrollments.subject_id > subjects.id
+Ref: assignments.subject_id > subjects.id
+Ref: assignments.created_by > users.id
+Ref: rubric_criteria.assignment_id > assignments.id
+Ref: sample_documents.assignment_id > assignments.id
+Ref: groups.assignment_id > assignments.id
+Ref: groups.created_by > users.id
+Ref: group_members.group_id > groups.id
+Ref: group_members.student_id > users.id
+Ref: group_members.assignment_id > assignments.id
+Ref: submissions.assignment_id > assignments.id
+Ref: submissions.student_id > users.id
+Ref: submissions.group_id > groups.id
+Ref: evaluations.submission_id > submissions.id
+Ref: criterion_scores.evaluation_id > evaluations.id
+Ref: criterion_scores.criterion_id > rubric_criteria.id
+Ref: criterion_scores.edited_by > users.id
+Ref: marks.submission_id > submissions.id
+Ref: marks.student_id > users.id
+Ref: notifications.user_id > users.id
+Ref: audit_log.actor_id > users.id
+Ref: google_tokens.user_id - users.id
+Ref: gform_unmatched.assignment_id > assignments.id
+Ref: gform_unmatched.resolved_student_id > users.id
+Ref: group_members.(group_id, assignment_id) > groups.(id, assignment_id)
+Ref: submissions.(group_id, assignment_id) > groups.(id, assignment_id)

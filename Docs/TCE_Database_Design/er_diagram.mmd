@@ -1,0 +1,181 @@
+erDiagram
+  users {
+    uuid id PK
+    text email UK
+    text name
+    user_role role
+    text register_no
+    boolean is_active
+  }
+  subjects {
+    uuid id PK
+    text code UK
+    text name
+    text department
+  }
+  faculty_subjects {
+    uuid faculty_id PK,FK
+    uuid subject_id PK,FK
+  }
+  enrollments {
+    uuid student_id PK,FK
+    uuid subject_id PK,FK
+  }
+  assignments {
+    uuid id PK
+    uuid subject_id FK
+    uuid created_by FK
+    assignment_type type
+    text title
+    text instructions
+    text core_idea
+    numeric max_marks
+    timestamptz deadline
+    assignment_status status
+    boolean is_group
+    int max_group_size
+    numeric late_penalty_per_day
+    numeric late_penalty_cap
+    int hard_cutoff_days
+    boolean show_ai_label
+    int rubric_version
+    jsonb config_json
+  }
+  rubric_criteria {
+    uuid id PK
+    uuid assignment_id FK
+    int position
+    text name
+    text description
+    numeric max_marks
+    jsonb levels_json
+  }
+  sample_documents {
+    uuid id PK
+    uuid assignment_id FK
+    sample_kind kind
+    text file_path
+    text extracted_text
+  }
+  groups {
+    uuid id PK
+    uuid assignment_id FK
+    text name
+    uuid created_by FK
+  }
+  group_members {
+    uuid group_id PK,FK
+    uuid student_id PK,FK
+    uuid assignment_id FK
+  }
+  submissions {
+    uuid id PK
+    uuid assignment_id FK
+    uuid student_id FK
+    uuid group_id FK
+    int attempt_no
+    boolean is_latest
+    submission_status status
+    timestamptz submitted_at
+    boolean is_late
+    numeric hours_late
+    text file_path
+    text extracted_text
+    text extraction_quality
+    text gform_response_id
+  }
+  evaluations {
+    uuid id PK
+    uuid submission_id FK
+    int rubric_version
+    text provider
+    text model
+    eval_status status
+    numeric total_ai_marks
+    numeric overall_confidence
+    jsonb raw_output_json
+    text error
+    timestamptz started_at
+    timestamptz finished_at
+  }
+  criterion_scores {
+    uuid id PK
+    uuid evaluation_id FK
+    uuid criterion_id FK
+    numeric ai_marks
+    numeric final_marks
+    text reason
+    text evidence
+    numeric confidence
+    boolean flagged
+    uuid edited_by FK
+  }
+  marks {
+    uuid id PK
+    uuid submission_id FK
+    uuid student_id FK
+    numeric raw_total
+    numeric penalty_percent
+    numeric final_total
+    text remarks
+    timestamptz released_at
+    boolean is_overridden
+  }
+  notifications {
+    uuid id PK
+    uuid user_id FK
+    text kind
+    text message
+    text link
+    timestamptz read_at
+  }
+  audit_log {
+    bigserial id PK
+    uuid actor_id FK
+    text action
+    text entity
+    uuid entity_id
+    jsonb before_json
+    jsonb after_json
+    timestamptz at
+  }
+  google_tokens {
+    uuid user_id PK,FK
+    text refresh_token_encrypted
+    text scopes
+  }
+  gform_unmatched {
+    uuid id PK
+    uuid assignment_id FK
+    text response_id
+    text respondent_email
+    timestamptz submitted_at
+    uuid resolved_student_id FK
+  }
+  users ||--o{ faculty_subjects : "faculty_id"
+  subjects ||--o{ faculty_subjects : "subject_id"
+  users ||--o{ enrollments : "student_id"
+  subjects ||--o{ enrollments : "subject_id"
+  subjects ||--o{ assignments : "subject_id"
+  users ||--o{ assignments : "created_by"
+  assignments ||--o{ rubric_criteria : "assignment_id"
+  assignments ||--o{ sample_documents : "assignment_id"
+  assignments ||--o{ groups : "assignment_id"
+  users ||--o{ groups : "created_by"
+  groups ||--o{ group_members : "group_id"
+  users ||--o{ group_members : "student_id"
+  assignments ||--o{ group_members : "assignment_id"
+  assignments ||--o{ submissions : "assignment_id"
+  users |o--o{ submissions : "student_id"
+  groups |o--o{ submissions : "group_id"
+  submissions ||--o{ evaluations : "submission_id"
+  evaluations ||--o{ criterion_scores : "evaluation_id"
+  rubric_criteria ||--o{ criterion_scores : "criterion_id"
+  users |o--o{ criterion_scores : "edited_by"
+  submissions ||--o{ marks : "submission_id"
+  users ||--o{ marks : "student_id"
+  users ||--o{ notifications : "user_id"
+  users |o--o{ audit_log : "actor_id"
+  users ||--o| google_tokens : "user_id"
+  assignments ||--o{ gform_unmatched : "assignment_id"
+  users |o--o{ gform_unmatched : "resolved_student_id"

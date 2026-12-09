@@ -1,0 +1,1 @@
+# Baseline migration placeholder; apply schema.sql + schema_additions.sql then run `alembic stamp head`.
