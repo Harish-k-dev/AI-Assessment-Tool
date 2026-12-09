@@ -99,3 +99,33 @@ def find_due_assignments(db: Session, now: datetime | None = None) -> list[Assig
         )
         .all()
     )
+
+
+def maybe_complete_assignment(db: Session, assignment: Assignment) -> bool:
+    """Transition assignment EVALUATING -> EVALUATED when no latest submissions are still pending."""
+    if assignment.status != AssignmentStatus.EVALUATING:
+        return False
+    pending = (
+        db.query(Submission)
+        .filter(
+            Submission.assignment_id == assignment.id,
+            Submission.is_latest.is_(True),
+            Submission.status.in_([SubmissionStatus.SUBMITTED, SubmissionStatus.EVALUATING]),
+        )
+        .first()
+    )
+    if pending is not None:
+        return False
+    assignment.status = AssignmentStatus(
+        transition("assignment", assignment.status.value, AssignmentStatus.EVALUATED.value)
+    )
+    write_audit(
+        db,
+        actor_id=None,
+        action="ASSIGNMENT_EVALUATED",
+        entity="assignments",
+        entity_id=assignment.id,
+        after={"status": assignment.status.value},
+    )
+    db.flush()
+    return True

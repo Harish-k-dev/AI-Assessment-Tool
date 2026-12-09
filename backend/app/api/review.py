@@ -1,17 +1,19 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.db.models import (
     Assignment,
     CriterionScore,
     Evaluation,
+    GroupMember,
     Mark,
     RubricCriterion,
     Submission,
 )
-from app.deps import get_db
+from app.deps import get_db, get_storage
 from app.schemas.review import (
     CriterionScoreOut,
     CriterionScorePatch,
@@ -22,10 +24,11 @@ from app.schemas.review import (
     SubmissionListItem,
     SubmissionMarksPatch,
 )
-from app.security import require_role
+from app.security import current_user, require_role
 from app.services import marks as marks_svc
 from app.services import scheduler as sched_svc
 from app.services.permissions import teaches_subject
+from app.storage.base import Storage
 
 router = APIRouter(tags=["review"])
 
@@ -243,3 +246,33 @@ def start_evaluation(
 ):
     eval_ids = sched_svc.start_assignment_evaluation(db, assignment_id)
     return {"queued": len(eval_ids), "evaluation_ids": [str(eid) for eid in eval_ids]}
+
+
+@router.get("/submissions/{submission_id}/file")
+def download_submission_file(
+    submission_id: uuid.UUID,
+    user: dict = Depends(current_user),
+    db: Session = Depends(get_db),
+    storage: Storage = Depends(get_storage),
+):
+    sub = db.query(Submission).filter(Submission.id == submission_id).first()
+    if not sub or not sub.file_path:
+        raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "File not found."}})
+
+    uid = uuid.UUID(user["id"])
+    role = user["role"]
+    if role == "STUDENT":
+        owns = sub.student_id == uid
+        if not owns and sub.group_id is not None:
+            owns = (
+                db.query(GroupMember)
+                .filter(GroupMember.group_id == sub.group_id, GroupMember.student_id == uid)
+                .first()
+                is not None
+            )
+        if not owns:
+            raise HTTPException(403, detail={"error": {"code": "FORBIDDEN", "message": "Access denied."}})
+    elif role == "FACULTY":
+        _check_faculty_assignment(db, sub.assignment_id, user)
+
+    return FileResponse(path=storage.open_path(sub.file_path))

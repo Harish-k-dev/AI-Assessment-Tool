@@ -8,6 +8,7 @@ from app.db.models import (
     EvalStatus,
     Evaluation,
     RubricCriterion,
+    SampleDocument,
     Submission,
     SubmissionStatus,
 )
@@ -74,6 +75,15 @@ def evaluate_submission(self, evaluation_id: str) -> str:
             sub.extraction_quality = quality
 
         rubric_payload = [{"name": c.name, "max_marks": float(c.max_marks)} for c in criteria]
+        sample_docs = db.query(SampleDocument).filter(SampleDocument.assignment_id == assignment.id).all()
+        samples_payload: list[dict] = []
+        for sdoc in sample_docs:
+            if not sdoc.extracted_text and sdoc.file_path:
+                s_text, _ = extract_submission_text(storage.open_path(sdoc.file_path))
+                sdoc.extracted_text = s_text
+            if sdoc.extracted_text:
+                samples_payload.append({"kind": sdoc.kind.value, "text": sdoc.extracted_text})
+
         provider = get_provider()
         normalized, raw = evaluate_text(
             provider,
@@ -81,6 +91,8 @@ def evaluate_submission(self, evaluation_id: str) -> str:
             core_idea=assignment.core_idea or "",
             rubric=rubric_payload,
             student_text=sub.extracted_text or "",
+            assignment_type=assignment.type.value,
+            samples=samples_payload,
             extraction_quality=sub.extraction_quality or "GOOD",
         )
 
@@ -115,6 +127,7 @@ def evaluate_submission(self, evaluation_id: str) -> str:
         db.flush()
 
         marks_svc.compute_and_upsert_marks(db, sub, assignment, ev)
+        sched_svc.maybe_complete_assignment(db, assignment)
         db.commit()
         return "DONE"
     except Exception as exc:
