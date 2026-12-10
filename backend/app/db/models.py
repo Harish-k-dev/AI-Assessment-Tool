@@ -92,6 +92,7 @@ class User(TimestampMixin, Base):
         SAEnum(UserRole, name="user_role", create_type=False), nullable=False
     )
     register_no: Mapped[str | None] = mapped_column(Text, nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
 
 

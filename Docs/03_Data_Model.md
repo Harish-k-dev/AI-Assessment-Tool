@@ -41,6 +41,7 @@ CREATE TABLE users (
   name text NOT NULL,
   role user_role NOT NULL,
   register_no text,
+  password_hash text,
   is_active boolean NOT NULL DEFAULT true
 );
 

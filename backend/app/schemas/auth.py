@@ -9,6 +9,11 @@ class GoogleAuthRequest(BaseModel):
     id_token: str
 
 
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
 class UserOut(BaseModel):
     id: uuid.UUID
     email: str

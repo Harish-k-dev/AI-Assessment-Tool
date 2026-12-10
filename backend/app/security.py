@@ -1,6 +1,26 @@
 """Sign-in checks and role dependencies."""
+import hashlib
+import hmac
+import os
 from fastapi import Depends, HTTPException, Request
 from app.config import get_settings
+
+
+def hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored_hash.split(":", 1)
+        salt = bytes.fromhex(salt_hex)
+        expected = bytes.fromhex(digest_hex)
+    except ValueError:
+        return False
+    actual = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
+    return hmac.compare_digest(actual, expected)
 
 
 def email_allowed(email: str) -> bool:

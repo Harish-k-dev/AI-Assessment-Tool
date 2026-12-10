@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db.models import User
 from app.deps import get_db
-from app.schemas.auth import GoogleAuthRequest, UserOut
-from app.security import current_user, email_allowed
+from app.schemas.auth import GoogleAuthRequest, LoginRequest, UserOut
+from app.security import current_user, email_allowed, verify_password
 
 router = APIRouter(tags=["auth"])
 
@@ -53,6 +53,45 @@ def auth_google(
                 "error": {
                     "code": "USER_NOT_PROVISIONED",
                     "message": "Account not found or inactive. Contact admin.",
+                }
+            },
+        )
+
+    request.session["user"] = {
+        "id": str(user.id),
+        "email": user.email,
+        "name": user.name,
+        "role": user.role.value,
+    }
+    return user
+
+
+@router.post("/auth/login", response_model=UserOut)
+def auth_login(
+    body: LoginRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+) -> User:
+    email = body.email.strip().lower()
+    if not email or not email_allowed(email):
+        raise HTTPException(
+            403,
+            detail={
+                "error": {
+                    "code": "DOMAIN_NOT_ALLOWED",
+                    "message": "Only @tce.edu accounts may sign in.",
+                }
+            },
+        )
+
+    user = db.query(User).filter(User.email == email, User.is_active.is_(True)).first()
+    if not user or not user.password_hash or not verify_password(body.password, user.password_hash):
+        raise HTTPException(
+            401,
+            detail={
+                "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "Invalid email or password.",
                 }
             },
         )

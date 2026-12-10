@@ -14,6 +14,7 @@ Base path: `/api/v1`. Format: JSON unless stated. Auth: session cookie or bearer
 | Method | Path | Role | Description |
 |---|---|---|---|
 | POST | /auth/google | Public | Exchange Google ID token. Reject if the email does not end in `@tce.edu` or is not in `users`. Returns session. |
+| POST | /auth/login | Public | Sign in with `@tce.edu` email and password. Returns session. |
 | POST | /auth/logout | Any | End session |
 | GET | /me | Any | Current user and role |
 
