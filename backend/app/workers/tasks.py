@@ -27,12 +27,14 @@ def check_deadlines() -> int:
     queued = 0
     try:
         due = sched_svc.find_due_assignments(db)
+        all_eval_ids: list[uuid.UUID] = []
         for assignment in due:
             eval_ids = sched_svc.start_assignment_evaluation(db, assignment.id)
-            for eid in eval_ids:
-                evaluate_submission.delay(str(eid))
-            queued += len(eval_ids)
+            all_eval_ids.extend(eval_ids)
         db.commit()
+        for eid in all_eval_ids:
+            evaluate_submission.delay(str(eid))
+        queued = len(all_eval_ids)
     except Exception:
         db.rollback()
         raise

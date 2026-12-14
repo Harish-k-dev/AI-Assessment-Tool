@@ -163,7 +163,7 @@ def create_submission(
             Submission.is_latest.is_(True),
         )
 
-    prev = prev_q.first()
+    prev = prev_q.with_for_update().first()
     attempt_no = 1
     if prev:
         attempt_no = prev.attempt_no + 1
@@ -175,6 +175,10 @@ def create_submission(
     key = f"storage/{assignment.id}/{submission_id}/{attempt_no}{ext}"
     storage.save(key, file_obj)
 
+    rounded_hrs = Decimal(str(round(hrs, 2)))
+    if hrs > 0 and rounded_hrs == 0:
+        rounded_hrs = Decimal("0.01")
+
     submission = Submission(
         id=submission_id,
         assignment_id=assignment.id,
@@ -185,7 +189,7 @@ def create_submission(
         status=SubmissionStatus.SUBMITTED,
         submitted_at=now,
         is_late=hrs > 0,
-        hours_late=Decimal(str(round(hrs, 2))),
+        hours_late=rounded_hrs,
         file_path=key,
     )
     db.add(submission)
@@ -217,13 +221,15 @@ def create_group(db: Session, student_id: uuid.UUID, assignment_id: uuid.UUID, n
 
 
 def add_group_member(db: Session, actor_id: uuid.UUID, group_id: uuid.UUID, email: str) -> GroupMember:
-    group = db.query(Group).filter(Group.id == group_id).first()
+    group = db.query(Group).filter(Group.id == group_id).with_for_update().first()
     if not group:
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Group not found."}})
     if not owns_group(db, actor_id, group.id):
         raise HTTPException(403, detail={"error": {"code": "FORBIDDEN", "message": "You are not a member of this group."}})
 
     assignment = db.query(Assignment).filter(Assignment.id == group.assignment_id).first()
+    if assignment and assignment.deadline and datetime.now(timezone.utc) > assignment.deadline:
+        raise HTTPException(409, detail={"error": {"code": "DEADLINE_PASSED", "message": "Cannot modify group after the deadline."}})
     if assignment and assignment.max_group_size:
         current_count = db.query(GroupMember).filter(GroupMember.group_id == group.id).count()
         if current_count >= assignment.max_group_size:
@@ -244,7 +250,7 @@ def add_group_member(db: Session, actor_id: uuid.UUID, group_id: uuid.UUID, emai
 
 
 def remove_group_member(db: Session, actor_id: uuid.UUID, group_id: uuid.UUID, student_id: uuid.UUID) -> None:
-    group = db.query(Group).filter(Group.id == group_id).first()
+    group = db.query(Group).filter(Group.id == group_id).with_for_update().first()
     if not group:
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Group not found."}})
     if actor_id != student_id and actor_id != group.created_by:
