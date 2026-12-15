@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Inter, Poppins } from 'next/font/google';
+import { QueryProvider } from '@/components/providers/QueryProvider';
 import '../globals.css';
 
 const poppins = Poppins({
@@ -27,7 +28,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${poppins.variable} ${inter.variable}`} suppressHydrationWarning>
       <body className="min-h-screen bg-bg text-fg font-body antialiased">
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

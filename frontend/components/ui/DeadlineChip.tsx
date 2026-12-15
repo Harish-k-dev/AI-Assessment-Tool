@@ -3,29 +3,45 @@ import { formatDateTime, timeLeft } from '@/format';
 import { cn } from '@/lib/utils';
 
 interface DeadlineChipProps {
-  iso: string;
+  iso: string | null;
   className?: string;
 }
 
 export function DeadlineChip({ iso, className }: DeadlineChipProps) {
-  const { late, urgent } = timeLeft(iso);
+  if (!iso) {
+    return (
+      <span
+        className={cn(
+          'inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1 text-[13px] font-medium text-muted-fg',
+          className
+        )}
+      >
+        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>No deadline</span>
+      </span>
+    );
+  }
+
+  const { late, text, urgent } = timeLeft(iso);
+  const label = late ? `Late by ${text}` : urgent ? `Due soon (${text})` : `Due in ${text}`;
 
   const tone = late
-    ? 'bg-danger/10 text-danger border-danger/25'
+    ? 'bg-danger/10 text-danger border-danger/30'
     : urgent
-      ? 'bg-warning/15 text-warning border-warning/30'
-      : 'bg-bg text-muted-fg border-border';
+      ? 'bg-accent text-accent-fg border-accent'
+      : 'bg-bg text-fg border-border';
 
   return (
     <span
+      title={formatDateTime(iso)}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium tabular-nums',
         tone,
         className
       )}
     >
-      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>{formatDateTime(iso)}</span>
+      <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{label}</span>
     </span>
   );
 }
