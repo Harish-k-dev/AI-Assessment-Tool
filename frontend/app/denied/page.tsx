@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { GraduationCap, ShieldAlert } from 'lucide-react';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 
 export default function AccessDeniedPage() {
   return (
@@ -12,7 +11,6 @@ export default function AccessDeniedPage() {
           </div>
           <span className="font-heading text-sm font-semibold">TCE Assignments</span>
         </Link>
-        <ThemeToggle className="text-primary-fg hover:bg-surface/15" />
       </header>
 
       <main className="flex-1 flex items-center justify-center px-4 py-12">

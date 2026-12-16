@@ -28,8 +28,12 @@ export default function ReleaseMarksPage({
     );
   }
 
+  const total = summary.total_submissions ?? 0;
+  const approved = summary.approved_count ?? 0;
+  const unreviewed = summary.unreviewed_count ?? 0;
+
   return (
-    <div className="space-y-6 max-w-xl">
+    <div className="space-y-6 max-w-3xl">
       <nav aria-label="Breadcrumb" className="text-xs text-muted-fg">
         <Link href="/faculty" className="hover:text-fg">
           Assignments
@@ -44,25 +48,25 @@ export default function ReleaseMarksPage({
 
       <h1 className="font-heading text-2xl font-semibold text-fg">Release marks</h1>
 
-      <div className="rounded-lg border border-border bg-surface p-5 grid grid-cols-3 gap-4 text-sm">
-        <div>
-          <span className="text-xs text-muted-fg block">Total</span>
-          <span className="font-medium text-fg">{summary.total_submissions}</span>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-lg border border-border bg-surface p-5">
+          <span className="text-xs text-muted-fg block">Total submissions</span>
+          <span className="mt-1 block font-heading text-2xl font-semibold text-fg">{total}</span>
         </div>
-        <div>
+        <div className="rounded-lg border border-border bg-surface p-5">
           <span className="text-xs text-muted-fg block">Approved</span>
-          <span className="font-medium text-fg">{summary.approved_count}</span>
+          <span className="mt-1 block font-heading text-2xl font-semibold text-success">{approved}</span>
         </div>
-        <div>
+        <div className="rounded-lg border border-border bg-surface p-5">
           <span className="text-xs text-muted-fg block">Unreviewed</span>
-          <span className="font-medium text-fg">{summary.unreviewed_count}</span>
+          <span className="mt-1 block font-heading text-2xl font-semibold text-warning">{unreviewed}</span>
         </div>
       </div>
 
-      {summary.unreviewed_count > 0 && !released && (
+      {unreviewed > 0 && !released && (
         <div className="flex items-start gap-3 rounded-lg border border-border bg-surface p-4 text-sm text-fg">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-          <p>{summary.unreviewed_count} submissions are not yet approved.</p>
+          <AlertTriangle className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
+          <p>{unreviewed} submissions are not yet approved. Approve all submissions before releasing marks.</p>
         </div>
       )}
 
@@ -75,7 +79,7 @@ export default function ReleaseMarksPage({
         </div>
       ) : (
         <Button
-          disabled={release.isPending}
+          disabled={release.isPending || unreviewed > 0}
           onClick={() => release.mutate(undefined, { onSuccess: () => setReleased(true) })}
         >
           <Send className="h-4 w-4" aria-hidden="true" />

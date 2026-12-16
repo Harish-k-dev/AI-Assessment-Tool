@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { GraduationCap, LogOut, Menu, X } from 'lucide-react';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useLogout } from '@/lib/queries/auth';
 import type { SubjectOut, UserOut } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -106,8 +105,6 @@ export function StudentTopBar({ user, subjects }: StudentTopBarProps) {
               <span className="text-xs opacity-85">{user.email}</span>
             </div>
           </div>
-
-          <ThemeToggle className="h-11 w-11 rounded-xl text-primary-fg hover:bg-surface/15" />
 
           <button
             type="button"

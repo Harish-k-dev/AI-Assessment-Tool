@@ -14,7 +14,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { cn } from '@/lib/utils';
 
 export type DemoRole = 'faculty' | 'student' | 'admin';
@@ -126,7 +125,6 @@ export function AppShell({
               Admin
             </Link>
           </div>
-          <ThemeToggle />
           <div className="hidden md:flex flex-col text-right leading-tight">
             <span className="text-xs font-medium text-fg">{userName}</span>
             <span className="text-[11px] text-muted-fg">{userEmail}</span>

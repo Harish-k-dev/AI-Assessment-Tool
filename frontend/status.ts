@@ -8,13 +8,13 @@ export type SubmissionStatus =
 export type BadgeTone = 'accent' | 'secondary' | 'success' | 'warning' | 'danger' | 'neutral';
 
 export const assignmentStatus: Record<AssignmentStatus, { label: string; tone: BadgeTone }> = {
-  DRAFT:          { label: 'Draft',          tone: 'accent' },
+  DRAFT:          { label: 'Draft',          tone: 'neutral' },
   SAVED:          { label: 'Saved',          tone: 'secondary' },
   PUBLISHED:      { label: 'Published',      tone: 'success' },
   CLOSED:         { label: 'Closed',         tone: 'neutral' },
   EVALUATING:     { label: 'Evaluating',     tone: 'warning' },
   EVALUATED:      { label: 'Ready to review', tone: 'secondary' },
-  MARKS_RELEASED: { label: 'Marks released', tone: 'success' },
+  MARKS_RELEASED: { label: 'Marks released', tone: 'secondary' },
 };
 
 // Faculty-side labels. Students never see these.

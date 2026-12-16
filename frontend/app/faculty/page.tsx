@@ -11,12 +11,20 @@ import { Button } from '@/components/ui/Button';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatMarks, humanizeAssignmentType } from '@/format';
 import { useFacultyAssignments } from '@/lib/queries/faculty';
 
-const FILTERS = ['ALL', 'DRAFT', 'SAVED', 'PUBLISHED', 'EVALUATING', 'MARKS_RELEASED'] as const;
+const FILTERS = [
+  { id: 'ALL', label: 'All' },
+  { id: 'DRAFT', label: 'Draft' },
+  { id: 'PUBLISHED', label: 'Published' },
+  { id: 'EVALUATING', label: 'Evaluating' },
+  { id: 'MARKS_RELEASED', label: 'Marks released' },
+] as const;
 
 export default function FacultyDashboardPage() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('ALL');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('ALL');
+  const [search, setSearch] = useState('');
   const { data, isLoading, isError, error, refetch } = useFacultyAssignments();
 
   if (isLoading) {
@@ -33,7 +41,12 @@ export default function FacultyDashboardPage() {
   }
 
   const all = data?.items ?? [];
-  const items = filter === 'ALL' ? all : all.filter((a) => a.status === filter);
+  const items = all.filter((a) => {
+    const matchesStatus = filter === 'ALL' || a.status === filter;
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q || a.title.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
 
   return (
     <div className="space-y-6">
@@ -52,21 +65,31 @@ export default function FacultyDashboardPage() {
         </Link>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-              filter === f
-                ? 'border-primary bg-primary text-primary-fg'
-                : 'border-border bg-surface text-muted-fg hover:text-fg'
-            }`}
-          >
-            {f.replace('_', ' ')}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                filter === f.id
+                  ? 'border-primary bg-primary text-primary-fg'
+                  : 'border-border bg-surface text-muted-fg hover:text-fg'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search assignments..."
+          aria-label="Search assignments"
+          className="h-9 w-full sm:w-56 rounded-md border border-border bg-surface px-3 text-sm text-fg"
+        />
       </div>
 
       {items.length === 0 ? (
@@ -78,33 +101,34 @@ export default function FacultyDashboardPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((asg, idx) => (
             <ScrollReveal key={asg.id} delayMs={idx * 40}>
-              <SpotlightCard className="p-5 flex flex-col justify-between gap-4 h-full">
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="text-xs font-medium text-muted-fg">
-                      {asg.type} • Max {asg.max_marks} marks
-                    </span>
-                    <StatusBadge status={asg.status} />
+              <Link href={`/faculty/assignments/${asg.id}`} className="block h-full">
+                <SpotlightCard className="p-5 flex flex-col justify-between gap-4 h-full hover:border-primary/50 transition-colors">
+                  <div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="text-xs font-medium text-muted-fg">
+                        {humanizeAssignmentType(asg.type)} • Max {formatMarks(asg.max_marks)} marks
+                      </span>
+                      <StatusBadge status={asg.status} />
+                    </div>
+                    <h2 className="mt-1.5 font-heading text-base font-semibold text-fg">
+                      {asg.title}
+                    </h2>
+                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-fg">
+                      {asg.deadline &&
+                        asg.status !== 'EVALUATING' &&
+                        asg.status !== 'MARKS_RELEASED' && <DeadlineChip iso={asg.deadline} />}
+                      <span>{asg.is_group ? 'Group' : 'Individual'}</span>
+                    </div>
                   </div>
-                  <h2 className="mt-1.5 font-heading text-base font-semibold text-fg">
-                    {asg.title}
-                  </h2>
-                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-fg">
-                    {asg.deadline && <DeadlineChip iso={asg.deadline} />}
-                    <span>{asg.is_group ? 'Group' : 'Individual'}</span>
-                  </div>
-                </div>
 
-                <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
-                  <span className="text-muted-fg">Rubric v{asg.rubric_version}</span>
-                  <Link
-                    href={`/faculty/assignments/${asg.id}`}
-                    className="font-medium text-primary hover:underline"
-                  >
-                    Open assignment →
-                  </Link>
-                </div>
-              </SpotlightCard>
+                  <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+                    <span className="text-xs text-muted-fg">
+                      {asg.status === 'MARKS_RELEASED' ? 'Results released' : 'Open workspace'}
+                    </span>
+                    <span className="font-medium text-primary">Open →</span>
+                  </div>
+                </SpotlightCard>
+              </Link>
             </ScrollReveal>
           ))}
         </div>

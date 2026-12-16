@@ -8,6 +8,7 @@ import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatDateTime, formatMarks, humanizeAssignmentType } from '@/format';
 import { useFacultyAssignment } from '@/lib/queries/faculty';
 
 export default function AssignmentOverviewPage({
@@ -43,8 +44,14 @@ export default function AssignmentOverviewPage({
           <h1 className="font-heading text-2xl font-semibold text-fg">{assignment.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <StatusBadge status={assignment.status} />
-            {assignment.deadline && <DeadlineChip iso={assignment.deadline} />}
-            <span className="text-xs text-muted-fg">Max {assignment.max_marks} marks</span>
+            {assignment.deadline &&
+              assignment.status !== 'EVALUATING' &&
+              assignment.status !== 'MARKS_RELEASED' && (
+                <DeadlineChip iso={assignment.deadline} />
+              )}
+            <span className="text-sm text-muted-fg">
+              Max {formatMarks(assignment.max_marks)} marks
+            </span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -55,13 +62,13 @@ export default function AssignmentOverviewPage({
             </Button>
           </Link>
           <Link href={`/faculty/assignments/${assignment.id}/evaluation`}>
-            <Button variant="outline">
+            <Button>
               <Play className="h-4 w-4" aria-hidden="true" />
               Evaluation
             </Button>
           </Link>
           <Link href={`/faculty/assignments/${assignment.id}/release`}>
-            <Button>
+            <Button variant="outline">
               <Send className="h-4 w-4" aria-hidden="true" />
               Release marks
             </Button>
@@ -73,14 +80,28 @@ export default function AssignmentOverviewPage({
         <section className="rounded-lg border border-border bg-surface p-5 space-y-3">
           <h2 className="font-heading text-base font-semibold text-fg">Details</h2>
           <p className="text-sm text-muted-fg">{assignment.core_idea || assignment.instructions || 'No description.'}</p>
-          <dl className="grid grid-cols-2 gap-3 pt-2 text-xs">
+          <dl className="grid grid-cols-2 gap-3 pt-2 text-sm">
             <div>
-              <dt className="text-muted-fg">Type</dt>
-              <dd className="font-medium text-fg">{assignment.type}</dd>
+              <dt className="text-xs text-muted-fg">Type</dt>
+              <dd className="font-medium text-fg">{humanizeAssignmentType(assignment.type)}</dd>
             </div>
             <div>
-              <dt className="text-muted-fg">Late penalty</dt>
-              <dd className="font-medium text-fg">{assignment.late_penalty_per_day} marks/day</dd>
+              <dt className="text-xs text-muted-fg">Deadline</dt>
+              <dd className="font-medium text-fg">{formatDateTime(assignment.deadline)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-fg">Late penalty</dt>
+              <dd className="font-medium text-fg">
+                {Number(assignment.late_penalty_per_day) === 0
+                  ? 'No late penalty'
+                  : `${formatMarks(assignment.late_penalty_per_day)} marks/day`}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted-fg">Mode</dt>
+              <dd className="font-medium text-fg">
+                {assignment.is_group ? `Group (max ${assignment.max_group_size})` : 'Individual'}
+              </dd>
             </div>
           </dl>
         </section>

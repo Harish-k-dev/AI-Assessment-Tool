@@ -6,7 +6,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { GraduationCap, LogOut } from 'lucide-react';
 import { api } from '@/api';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
 import { useMe } from '@/lib/queries/auth';
 import type { UserRole } from '@/lib/types';
 
@@ -89,7 +88,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
 
           <div className="flex items-center gap-3">
-            <ThemeToggle />
             <div className="hidden sm:block text-right leading-tight">
               <span className="block text-xs font-medium text-fg">{user.name}</span>
               <span className="block text-[11px] text-muted-fg">{user.email}</span>
