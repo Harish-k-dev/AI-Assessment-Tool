@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
+import type { SubjectOut } from '@/lib/types';
 import type { AssignmentStatus } from '@/status';
 
 export interface FacultyAssignmentOut {
@@ -97,6 +98,13 @@ export interface FacultySubmissionDetailOut {
   }[];
 }
 
+export function useFacultySubjects() {
+  return useQuery({
+    queryKey: ['me', 'subjects'],
+    queryFn: () => api.get<SubjectOut[]>('/me/subjects'),
+  });
+}
+
 export function useFacultyAssignments() {
   return useQuery({
     queryKey: ['faculty', 'assignments'],
@@ -124,11 +132,19 @@ export function useCreateAssignment() {
 export function useUpdateAssignment(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) =>
-      api.put<FacultyAssignmentOut>(`/assignments/${id}`, body),
-    onSuccess: () => {
+    mutationFn: (arg: { assignmentId?: string; body: Record<string, unknown> } | Record<string, unknown>) => {
+      const hasWrapper =
+        typeof arg === 'object' &&
+        arg !== null &&
+        'body' in arg &&
+        typeof (arg as { body?: unknown }).body === 'object';
+      const targetId = hasWrapper ? ((arg as { assignmentId?: string }).assignmentId ?? id) : id;
+      const payload = hasWrapper ? (arg as { body: Record<string, unknown> }).body : arg;
+      return api.put<FacultyAssignmentOut>(`/assignments/${targetId}`, payload);
+    },
+    onSuccess: (updated) => {
       qc.invalidateQueries({ queryKey: ['faculty', 'assignments'] });
-      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', id] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', updated.id] });
     },
   });
 }
@@ -136,19 +152,31 @@ export function useUpdateAssignment(id: string) {
 export function useUpdateRubric(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (criteria: { name: string; max_marks: number; levels_json: unknown[] }[]) =>
-      api.put(`/assignments/${id}/rubric`, { criteria }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['faculty', 'assignments', id] }),
+    mutationFn: (
+      arg:
+        | { assignmentId?: string; criteria: { name: string; max_marks: number; levels_json: unknown[] }[] }
+        | { name: string; max_marks: number; levels_json: unknown[] }[]
+    ) => {
+      const isArray = Array.isArray(arg);
+      const targetId = isArray ? id : (arg.assignmentId ?? id);
+      const criteria = isArray ? arg : arg.criteria;
+      return api.put(`/assignments/${targetId}/rubric`, { criteria });
+    },
+    onSuccess: (_data, arg) => {
+      const targetId = Array.isArray(arg) ? id : (arg.assignmentId ?? id);
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', targetId] });
+    },
   });
 }
 
 export function useSaveAssignment(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<FacultyAssignmentOut>(`/assignments/${id}/save`),
-    onSuccess: () => {
+    mutationFn: (assignmentId?: string) =>
+      api.post<FacultyAssignmentOut>(`/assignments/${assignmentId ?? id}/save`),
+    onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['faculty', 'assignments'] });
-      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', id] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', saved.id] });
     },
   });
 }
@@ -156,10 +184,11 @@ export function useSaveAssignment(id: string) {
 export function usePublishAssignment(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post<FacultyAssignmentOut>(`/assignments/${id}/publish`),
-    onSuccess: () => {
+    mutationFn: (assignmentId?: string) =>
+      api.post<FacultyAssignmentOut>(`/assignments/${assignmentId ?? id}/publish`),
+    onSuccess: (published) => {
       qc.invalidateQueries({ queryKey: ['faculty', 'assignments'] });
-      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', id] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', published.id] });
     },
   });
 }

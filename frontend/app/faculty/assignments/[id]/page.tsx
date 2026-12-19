@@ -1,15 +1,15 @@
 'use client';
 
-import { use } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
-import { Edit, Play, Send } from 'lucide-react';
+import { Edit, Play, Send, UploadCloud } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatMarks, humanizeAssignmentType } from '@/format';
-import { useFacultyAssignment } from '@/lib/queries/faculty';
+import { useFacultyAssignment, usePublishAssignment } from '@/lib/queries/faculty';
 
 export default function AssignmentOverviewPage({
   params,
@@ -18,6 +18,8 @@ export default function AssignmentOverviewPage({
 }) {
   const { id } = use(params);
   const { data: assignment, isLoading, isError, error, refetch } = useFacultyAssignment(id);
+  const publishMutation = usePublishAssignment(id);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   if (isLoading) return <CardSkeletonList count={2} />;
   if (isError || !assignment) {
@@ -27,6 +29,15 @@ export default function AssignmentOverviewPage({
         onRetry={() => refetch()}
       />
     );
+  }
+
+  async function handlePublish() {
+    setPublishError(null);
+    try {
+      await publishMutation.mutateAsync(undefined);
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : 'Unable to publish assignment.');
+    }
   }
 
   return (
@@ -55,6 +66,16 @@ export default function AssignmentOverviewPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {assignment.status === 'SAVED' && (
+            <Button
+              type="button"
+              disabled={publishMutation.isPending}
+              onClick={handlePublish}
+            >
+              <UploadCloud className="h-4 w-4" aria-hidden="true" />
+              {publishMutation.isPending ? 'Publishing...' : 'Publish'}
+            </Button>
+          )}
           <Link href={`/faculty/assignments/${assignment.id}/edit`}>
             <Button variant="outline">
               <Edit className="h-4 w-4" aria-hidden="true" />
@@ -62,7 +83,7 @@ export default function AssignmentOverviewPage({
             </Button>
           </Link>
           <Link href={`/faculty/assignments/${assignment.id}/evaluation`}>
-            <Button>
+            <Button variant={assignment.status === 'SAVED' ? 'outline' : 'primary'}>
               <Play className="h-4 w-4" aria-hidden="true" />
               Evaluation
             </Button>
@@ -75,6 +96,15 @@ export default function AssignmentOverviewPage({
           </Link>
         </div>
       </div>
+
+      {publishError && (
+        <div
+          role="alert"
+          className="rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          {publishError}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="rounded-lg border border-border bg-surface p-5 space-y-3">

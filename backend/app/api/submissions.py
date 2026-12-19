@@ -19,9 +19,11 @@ router = APIRouter(tags=["student-submissions"])
 
 @router.get("/me/subjects", response_model=list[SubjectOut])
 def my_subjects(
-    user: dict = Depends(require_role("STUDENT")),
+    user: dict = Depends(require_role("STUDENT", "FACULTY")),
     db: Session = Depends(get_db),
 ):
+    if user["role"] == "FACULTY":
+        return svc.list_faculty_subjects(db, uuid.UUID(user["id"]))
     return svc.list_student_subjects(db, uuid.UUID(user["id"]))
 
 

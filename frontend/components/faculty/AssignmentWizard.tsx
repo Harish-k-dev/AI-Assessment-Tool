@@ -1,31 +1,44 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Info, Plus, Trash2 } from 'lucide-react';
+import { AssignmentReviewStep } from '@/components/faculty/AssignmentReviewStep';
 import { Button } from '@/components/ui/Button';
+import { humanizeAssignmentType } from '@/format';
 import {
   useCreateAssignment,
+  useFacultySubjects,
   usePublishAssignment,
   useSaveAssignment,
   useUpdateAssignment,
   useUpdateRubric,
   type FacultyAssignmentDetailOut,
 } from '@/lib/queries/faculty';
+import type { AssignmentStatus } from '@/status';
 
-const SUBJECT_OPTIONS = [
-  { id: '7dfadd5d-5864-4b1d-928a-5afc10f50f3a', code: '22CS410', name: 'Design and Analysis of Algorithms' },
-  { id: '42ab1f1d-d5f0-418b-97f6-f325a9163308', code: '22CS420', name: 'Operating Systems' },
-  { id: '5e57ccd6-f46c-4592-b561-487611420be3', code: 'CS101', name: 'Database Management Systems' },
-];
-
-const STEPS = ['Type and basics', 'Core idea', 'Settings', 'Rubric', 'Review and publish'] as const;
+const STEPS = [
+  'Course and basics',
+  'Core idea',
+  'Settings',
+  'Rubric',
+  'Review and publish',
+] as const;
 
 interface RubricDraft {
   id: string;
   name: string;
   maxMarks: number;
+}
+
+function toLocalDateTimeInput(iso?: string | null): string {
+  const date = iso ? new Date(iso) : new Date(Date.now() + 7 * 24 * 3600 * 1000);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
 }
 
 export function AssignmentWizard({
@@ -40,7 +53,19 @@ export function AssignmentWizard({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [subjectId, setSubjectId] = useState(initial?.subject_id ?? SUBJECT_OPTIONS[0].id);
+  const [persistedId, setPersistedId] = useState<string | null>(initial?.id ?? null);
+  const [persistedStatus, setPersistedStatus] = useState<AssignmentStatus | null>(
+    initial?.status ?? null
+  );
+
+  const {
+    data: subjects = [],
+    isLoading: subjectsLoading,
+    isError: subjectsError,
+    refetch: refetchSubjects,
+  } = useFacultySubjects();
+
+  const [subjectId, setSubjectId] = useState(initial?.subject_id ?? '');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [type, setType] = useState<'REPORT' | 'WRITTEN' | 'GFORM'>(
     initial?.type === 'GFORM' ? 'GFORM' : initial?.type === 'WRITTEN' ? 'WRITTEN' : 'REPORT'
@@ -48,17 +73,16 @@ export function AssignmentWizard({
   const [instructions, setInstructions] = useState(initial?.instructions ?? '');
   const [coreIdea, setCoreIdea] = useState(initial?.core_idea ?? '');
 
-  const defaultDue = initial?.deadline
-    ? initial.deadline.slice(0, 16)
-    : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString().slice(0, 16);
-  const [deadline, setDeadline] = useState(defaultDue);
+  const [deadline, setDeadline] = useState(() => toLocalDateTimeInput(initial?.deadline));
   const [maxMarks, setMaxMarks] = useState(initial ? Number(initial.max_marks) : 25);
   const [isGroup, setIsGroup] = useState(initial?.is_group ?? false);
   const [maxGroupSize, setMaxGroupSize] = useState(initial?.max_group_size ?? 3);
   const [latePenaltyPerDay, setLatePenaltyPerDay] = useState(
     initial ? Number(initial.late_penalty_per_day) : 2
   );
-  const [hardCutoffDays, setHardCutoffDays] = useState(initial?.hard_cutoff_days ?? 3);
+  const [hardCutoffDays, setHardCutoffDays] = useState<number | ''>(
+    initial?.hard_cutoff_days ?? 3
+  );
 
   const [rubric, setRubric] = useState<RubricDraft[]>(
     initial?.criteria?.length
@@ -73,25 +97,60 @@ export function AssignmentWizard({
         ]
   );
 
+  useEffect(() => {
+    if (!subjectId && subjects.length > 0) {
+      setSubjectId(subjects[0].id);
+    }
+  }, [subjectId, subjects]);
+
   const createMutation = useCreateAssignment();
-  const updateMutation = useUpdateAssignment(initial?.id ?? '');
-  const rubricMutation = useUpdateRubric(initial?.id ?? '');
-  const saveMutation = useSaveAssignment(initial?.id ?? '');
-  const publishMutation = usePublishAssignment(initial?.id ?? '');
+  const updateMutation = useUpdateAssignment(persistedId ?? '');
+  const rubricMutation = useUpdateRubric(persistedId ?? '');
+  const saveMutation = useSaveAssignment(persistedId ?? '');
+  const publishMutation = usePublishAssignment(persistedId ?? '');
 
+  const selectedSubject = subjects.find((s) => s.id === subjectId);
   const rubricTotal = rubric.reduce((sum, c) => sum + (Number(c.maxMarks) || 0), 0);
-  const rubricMatches = rubricTotal === Number(maxMarks);
-  const canPublish =
-    title.trim().length > 0 && coreIdea.trim().length > 0 && rubric.length > 0 && rubricMatches;
+  const rubricMatches = Math.abs(rubricTotal - Number(maxMarks)) < 0.001;
 
-  async function handleSave(action: 'draft' | 'publish') {
+  const isDraftOrSaved =
+    persistedStatus === null || persistedStatus === 'DRAFT' || persistedStatus === 'SAVED';
+  const deadlineMs = deadline ? new Date(deadline).getTime() : NaN;
+
+  const validationIssues: string[] = [];
+  if (!subjectId) validationIssues.push('Select a course.');
+  if (!title.trim()) validationIssues.push('Enter an assignment title.');
+  if (!coreIdea.trim()) validationIssues.push('Add the core idea used for evaluation.');
+  if (!deadline || Number.isNaN(deadlineMs)) {
+    validationIssues.push('Set a deadline.');
+  } else if (isDraftOrSaved && deadlineMs <= Date.now()) {
+    validationIssues.push('Set a deadline in the future.');
+  }
+  if (!Number.isFinite(Number(maxMarks)) || Number(maxMarks) <= 0) {
+    validationIssues.push('Set maximum marks greater than 0.');
+  }
+  if (isGroup && (!Number.isFinite(Number(maxGroupSize)) || Number(maxGroupSize) < 2)) {
+    validationIssues.push('Set maximum team count to at least 2.');
+  }
+  if (rubric.length === 0) {
+    validationIssues.push('Add at least one rubric criterion.');
+  } else {
+    if (rubric.some((c) => !c.name.trim())) {
+      validationIssues.push('Give every rubric criterion a name.');
+    }
+    if (!rubricMatches) {
+      validationIssues.push(
+        `Rubric marks (${rubricTotal}) must equal maximum marks (${maxMarks}).`
+      );
+    }
+  }
+
+  async function handlePersist(action: 'save' | 'publish') {
     setSaving(true);
     setErrorMsg(null);
     try {
-      const payload = {
-        subject_id: subjectId,
-        type,
-        title: title.trim() || 'Untitled assignment',
+      const commonFields = {
+        title: title.trim(),
         instructions: instructions.trim() || null,
         core_idea: coreIdea.trim() || null,
         max_marks: Number(maxMarks),
@@ -99,27 +158,52 @@ export function AssignmentWizard({
         is_group: isGroup,
         max_group_size: isGroup ? Number(maxGroupSize) : null,
         late_penalty_per_day: Number(latePenaltyPerDay),
-        hard_cutoff_days: Number(hardCutoffDays),
+        hard_cutoff_days: hardCutoffDays === '' ? null : Number(hardCutoffDays),
       };
 
-      const saved =
-        mode === 'edit' && initial
-          ? await updateMutation.mutateAsync(payload)
-          : await createMutation.mutateAsync(payload);
+      let targetId = persistedId;
+      let targetStatus = persistedStatus;
 
-      if (mode === 'edit' && initial) {
-        await rubricMutation.mutateAsync(
-          rubric.map((c) => ({ name: c.name || 'Criterion', max_marks: Number(c.maxMarks), levels_json: [] }))
-        );
-        if (action === 'publish') {
-          await saveMutation.mutateAsync();
-          await publishMutation.mutateAsync();
-        } else {
-          await saveMutation.mutateAsync();
-        }
+      if (!targetId) {
+        const created = await createMutation.mutateAsync({
+          subject_id: subjectId,
+          type,
+          ...commonFields,
+        });
+        targetId = created.id;
+        targetStatus = created.status;
+        setPersistedId(created.id);
+        setPersistedStatus(created.status);
+      } else {
+        const updated = await updateMutation.mutateAsync({
+          assignmentId: targetId,
+          body: commonFields,
+        });
+        targetStatus = updated.status;
+        setPersistedStatus(updated.status);
       }
 
-      router.push(`/faculty/assignments/${saved.id}`);
+      await rubricMutation.mutateAsync({
+        assignmentId: targetId,
+        criteria: rubric.map((c) => ({
+          name: c.name.trim() || 'Criterion',
+          max_marks: Number(c.maxMarks),
+          levels_json: [],
+        })),
+      });
+
+      if (targetStatus === 'DRAFT') {
+        const saved = await saveMutation.mutateAsync(targetId);
+        targetStatus = saved.status;
+        setPersistedStatus(saved.status);
+      }
+
+      if (action === 'publish' && targetStatus === 'SAVED') {
+        const published = await publishMutation.mutateAsync(targetId);
+        setPersistedStatus(published.status);
+      }
+
+      router.push(`/faculty/assignments/${targetId}`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to save assignment.');
     } finally {
@@ -129,6 +213,18 @@ export function AssignmentWizard({
 
   return (
     <div className="space-y-6">
+      {initial?.status === 'PUBLISHED' && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-md border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-fg"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            Students can already see this assignment. Rubric changes apply to the next evaluation.
+          </span>
+        </div>
+      )}
+
       <nav aria-label="Wizard steps" className="flex flex-wrap gap-2">
         {STEPS.map((label, idx) => (
           <button
@@ -154,20 +250,48 @@ export function AssignmentWizard({
           <div className="space-y-4 max-w-xl">
             <div>
               <label htmlFor="asg-subject" className="block text-sm font-medium text-fg">
-                Subject
+                Course
               </label>
-              <select
-                id="asg-subject"
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
-              >
-                {SUBJECT_OPTIONS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.code} — {s.name}
-                  </option>
-                ))}
-              </select>
+              {subjectsLoading ? (
+                <p className="mt-1.5 text-sm text-muted-fg">Loading your courses...</p>
+              ) : subjectsError ? (
+                <div className="mt-1.5 flex items-center gap-3 text-sm text-danger">
+                  <span>Unable to load courses.</span>
+                  <button
+                    type="button"
+                    onClick={() => refetchSubjects()}
+                    className="font-medium underline"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : subjects.length === 0 ? (
+                <p className="mt-1.5 rounded-md border border-border bg-bg px-3 py-2 text-sm text-muted-fg">
+                  No courses are assigned to your account yet. Contact an administrator to map your
+                  courses.
+                </p>
+              ) : (
+                <>
+                  <select
+                    id="asg-subject"
+                    value={subjectId}
+                    disabled={mode === 'edit' || persistedId !== null}
+                    onChange={(e) => setSubjectId(e.target.value)}
+                    className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg disabled:opacity-60"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.code} — {s.name}
+                      </option>
+                    ))}
+                  </select>
+                  {(mode === 'edit' || persistedId !== null) && (
+                    <p className="mt-1 text-xs text-muted-fg">
+                      Course cannot be changed after the assignment is created.
+                    </p>
+                  )}
+                </>
+              )}
             </div>
             <div>
               <label htmlFor="asg-title" className="block text-sm font-medium text-fg">
@@ -178,25 +302,27 @@ export function AssignmentWizard({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Importance of Artificial Intelligence"
+                placeholder="e.g. Case study: Sorting algorithms"
                 className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
               />
             </div>
             <div>
-              <span className="block text-sm font-medium text-fg">Type</span>
+              <span className="block text-sm font-medium text-fg">Assignment type</span>
               <div className="mt-2 grid gap-2 sm:grid-cols-3">
                 {(['REPORT', 'WRITTEN', 'GFORM'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={type === t}
+                    disabled={mode === 'edit' || persistedId !== null}
                     onClick={() => setType(t)}
-                    className={`rounded-md border px-3 py-2 text-sm font-medium ${
+                    className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${
                       type === t
                         ? 'border-primary bg-primary/10 text-primary'
                         : 'border-border bg-bg text-muted-fg hover:text-fg'
                     }`}
                   >
-                    {t}
+                    {humanizeAssignmentType(t)}
                   </button>
                 ))}
               </div>
@@ -212,9 +338,10 @@ export function AssignmentWizard({
               </label>
               <textarea
                 id="asg-instructions"
-                rows={3}
+                rows={4}
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
+                placeholder="Describe what students need to submit, format requirements, and expectations."
                 className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
               />
             </div>
@@ -224,9 +351,10 @@ export function AssignmentWizard({
               </label>
               <textarea
                 id="asg-core-idea"
-                rows={4}
+                rows={5}
                 value={coreIdea}
                 onChange={(e) => setCoreIdea(e.target.value)}
+                placeholder="Key concepts, expected arguments, or solution outline used during evaluation (never shown to students)."
                 className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
               />
             </div>
@@ -282,31 +410,41 @@ export function AssignmentWizard({
                 type="number"
                 min={0}
                 value={hardCutoffDays}
-                onChange={(e) => setHardCutoffDays(Number(e.target.value))}
+                onChange={(e) =>
+                  setHardCutoffDays(e.target.value === '' ? '' : Number(e.target.value))
+                }
+                placeholder="No cutoff"
                 className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
               />
             </div>
-            <div className="sm:col-span-2 flex items-center gap-3 pt-2">
-              <input
-                id="asg-group"
-                type="checkbox"
-                checked={isGroup}
-                onChange={(e) => setIsGroup(e.target.checked)}
-                className="h-4 w-4 rounded border-border"
-              />
-              <label htmlFor="asg-group" className="text-sm font-medium text-fg">
-                Group assignment
-              </label>
-              {isGroup && (
+            <div className="sm:col-span-2 flex flex-wrap items-center gap-4 pt-2">
+              <div className="flex items-center gap-2.5">
                 <input
-                  type="number"
-                  min={2}
-                  max={6}
-                  value={maxGroupSize}
-                  onChange={(e) => setMaxGroupSize(Number(e.target.value))}
-                  aria-label="Max group size"
-                  className="ml-2 w-16 rounded-md border border-border bg-bg px-2 py-1 text-sm text-fg"
+                  id="asg-group"
+                  type="checkbox"
+                  checked={isGroup}
+                  onChange={(e) => setIsGroup(e.target.checked)}
+                  className="h-4 w-4 rounded border-border"
                 />
+                <label htmlFor="asg-group" className="text-sm font-medium text-fg">
+                  Group assignment
+                </label>
+              </div>
+              {isGroup && (
+                <div className="flex items-center gap-2">
+                  <label htmlFor="asg-max-group" className="text-sm text-muted-fg">
+                    Maximum team count
+                  </label>
+                  <input
+                    id="asg-max-group"
+                    type="number"
+                    min={2}
+                    max={10}
+                    value={maxGroupSize}
+                    onChange={(e) => setMaxGroupSize(Number(e.target.value))}
+                    className="w-20 rounded-md border border-border bg-bg px-2.5 py-1 text-sm text-fg"
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -316,7 +454,8 @@ export function AssignmentWizard({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-fg">
-                Running total: <strong className="text-fg">{rubricTotal}</strong> / {maxMarks} marks
+                Running total: <strong className="text-fg">{rubricTotal}</strong> / {maxMarks}{' '}
+                marks
                 {!rubricMatches && ' — must equal maximum marks.'}
               </p>
               <Button
@@ -331,85 +470,84 @@ export function AssignmentWizard({
                 Add criterion
               </Button>
             </div>
-            <div className="space-y-2.5">
-              {rubric.map((c, idx) => (
-                <div
-                  key={c.id}
-                  className="flex flex-col gap-2 rounded-md border border-border bg-bg p-3 sm:flex-row sm:items-center"
-                >
-                  <span className="text-xs text-muted-fg w-6">#{idx + 1}</span>
-                  <input
-                    type="text"
-                    value={c.name}
-                    onChange={(e) =>
-                      setRubric((prev) =>
-                        prev.map((item) => (item.id === c.id ? { ...item, name: e.target.value } : item))
-                      )
-                    }
-                    placeholder="Criterion name"
-                    className="flex-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg"
-                  />
-                  <input
-                    type="number"
-                    min={1}
-                    value={c.maxMarks}
-                    onChange={(e) =>
-                      setRubric((prev) =>
-                        prev.map((item) =>
-                          item.id === c.id ? { ...item, maxMarks: Number(e.target.value) } : item
-                        )
-                      )
-                    }
-                    className="w-20 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-fg"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setRubric((prev) => prev.filter((item) => item.id !== c.id))}
-                    aria-label="Remove criterion"
-                    className="rounded p-1.5 text-muted-fg hover:text-fg"
+            {rubric.length === 0 ? (
+              <p className="rounded-md border border-border bg-bg p-4 text-sm text-muted-fg">
+                No rubric criteria yet. Add at least one criterion so marks sum to {maxMarks}.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {rubric.map((c, idx) => (
+                  <div
+                    key={c.id}
+                    className="flex flex-col gap-2 rounded-md border border-border bg-bg p-3 sm:flex-row sm:items-center"
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-            </div>
+                    <span className="text-xs text-muted-fg w-6">#{idx + 1}</span>
+                    <input
+                      type="text"
+                      value={c.name}
+                      aria-label={`Criterion ${idx + 1} name`}
+                      onChange={(e) =>
+                        setRubric((prev) =>
+                          prev.map((item) =>
+                            item.id === c.id ? { ...item, name: e.target.value } : item
+                          )
+                        )
+                      }
+                      placeholder="Criterion name"
+                      className="flex-1 rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg"
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      aria-label={`Criterion ${idx + 1} max marks`}
+                      value={c.maxMarks}
+                      onChange={(e) =>
+                        setRubric((prev) =>
+                          prev.map((item) =>
+                            item.id === c.id ? { ...item, maxMarks: Number(e.target.value) } : item
+                          )
+                        )
+                      }
+                      className="w-24 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-fg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setRubric((prev) => prev.filter((item) => item.id !== c.id))}
+                      aria-label={`Remove criterion ${idx + 1}`}
+                      className="rounded p-1.5 text-muted-fg hover:text-fg"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
         {step === 4 && (
-          <div className="space-y-4 max-w-xl">
-            <ul className="space-y-2 text-sm text-fg">
-              <li>Title: {title || 'Missing'}</li>
-              <li>Core idea: {coreIdea.trim() ? 'Provided' : 'Missing'}</li>
-              <li>
-                Rubric: {rubricTotal} / {maxMarks} marks ({rubricMatches ? 'matches' : 'mismatch'})
-              </li>
-            </ul>
-            {errorMsg && (
-              <p className="rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg">
-                {errorMsg}
-              </p>
-            )}
-            <div className="flex flex-wrap gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => handleSave('draft')}
-              >
-                {saving ? 'Saving...' : 'Save draft'}
-              </Button>
-              {mode === 'edit' && (
-                <Button
-                  type="button"
-                  disabled={!canPublish || saving}
-                  onClick={() => handleSave('publish')}
-                >
-                  Save and publish
-                </Button>
-              )}
-            </div>
-          </div>
+          <AssignmentReviewStep
+            subject={selectedSubject}
+            title={title}
+            type={type}
+            instructions={instructions}
+            coreIdea={coreIdea}
+            deadline={deadline}
+            maxMarks={maxMarks}
+            latePenaltyPerDay={latePenaltyPerDay}
+            hardCutoffDays={hardCutoffDays}
+            isGroup={isGroup}
+            maxGroupSize={maxGroupSize}
+            rubric={rubric}
+            rubricTotal={rubricTotal}
+            rubricMatches={rubricMatches}
+            validationIssues={validationIssues}
+            currentStatus={persistedStatus}
+            saving={saving}
+            errorMsg={errorMsg}
+            onSaveOnly={() => handlePersist('save')}
+            onSaveAndPublish={() => handlePersist('publish')}
+          />
         )}
       </div>
 

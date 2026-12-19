@@ -17,6 +17,7 @@ import { useFacultyAssignments } from '@/lib/queries/faculty';
 const FILTERS = [
   { id: 'ALL', label: 'All' },
   { id: 'DRAFT', label: 'Draft' },
+  { id: 'SAVED', label: 'Saved' },
   { id: 'PUBLISHED', label: 'Published' },
   { id: 'EVALUATING', label: 'Evaluating' },
   { id: 'MARKS_RELEASED', label: 'Marks released' },

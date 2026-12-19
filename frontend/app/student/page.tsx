@@ -9,6 +9,7 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
+  ClipboardList,
   GraduationCap,
   Pause,
   Play,
@@ -90,6 +91,15 @@ export default function StudentDashboardPage() {
         new Date(a.assignment.deadline ?? 0).getTime() -
         new Date(b.assignment.deadline ?? 0).getTime()
     );
+
+  const activeAssignments = allItems
+    .filter(({ assignment }) => assignment.status !== 'MARKS_RELEASED')
+    .sort((a, b) => {
+      if (!a.assignment.deadline && !b.assignment.deadline) return 0;
+      if (!a.assignment.deadline) return 1;
+      if (!b.assignment.deadline) return -1;
+      return new Date(a.assignment.deadline).getTime() - new Date(b.assignment.deadline).getTime();
+    });
 
   const released = allItems.filter(({ assignment }) => assignment.status === 'MARKS_RELEASED');
 
@@ -218,6 +228,48 @@ export default function StudentDashboardPage() {
               ) : (
                 <div className="space-y-4">
                   {dueSoon.map(({ assignment, subject }, idx) => (
+                    <AssignmentCard
+                      key={assignment.id}
+                      assignment={assignment}
+                      subjectLabel={`${subject.code} • ${subject.name}`}
+                      index={idx}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </ScrollReveal>
+
+          {/* Active Assignments */}
+          <ScrollReveal delayMs={25}>
+            <section id="active-assignments" aria-labelledby="active-assignments-heading" className="space-y-5 scroll-mt-24">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <h2
+                    id="active-assignments-heading"
+                    className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
+                  >
+                    Active assignments
+                  </h2>
+                </div>
+                {activeAssignments.length > 0 ? (
+                  <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
+                    {activeAssignments.length} active
+                  </span>
+                ) : null}
+              </div>
+
+              {activeAssignments.length === 0 ? (
+                <EmptyState
+                  title="No active assignments"
+                  description="Published assignments across your enrolled courses will appear here."
+                />
+              ) : (
+                <div className="space-y-4">
+                  {activeAssignments.map(({ assignment, subject }, idx) => (
                     <AssignmentCard
                       key={assignment.id}
                       assignment={assignment}

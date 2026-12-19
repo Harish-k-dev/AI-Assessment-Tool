@@ -12,6 +12,7 @@ from app.db.models import (
     Assignment,
     AssignmentStatus,
     Enrollment,
+    FacultySubject,
     Group,
     GroupMember,
     Subject,
@@ -39,6 +40,16 @@ def list_student_subjects(db: Session, student_id: uuid.UUID) -> list[Subject]:
         db.query(Subject)
         .join(Enrollment, Enrollment.subject_id == Subject.id)
         .filter(Enrollment.student_id == student_id)
+        .order_by(Subject.code.asc())
+        .all()
+    )
+
+
+def list_faculty_subjects(db: Session, faculty_id: uuid.UUID) -> list[Subject]:
+    return (
+        db.query(Subject)
+        .join(FacultySubject, FacultySubject.subject_id == Subject.id)
+        .filter(FacultySubject.faculty_id == faculty_id)
         .order_by(Subject.code.asc())
         .all()
     )
