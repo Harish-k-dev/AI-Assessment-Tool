@@ -17,12 +17,14 @@ export function StudentTopBar({ user, subjects }: StudentTopBarProps) {
       href: `/student/subjects/${subj.id}`,
       title: subj.name,
     })),
+    { label: 'Profile', href: '/student/profile' },
   ];
 
   return (
     <PortalNavbar
       portalLabel="Student Portal"
       homeHref="/student"
+      profileHref="/student/profile"
       navItems={navItems}
       navAriaLabel="Subject navigation"
       user={user}

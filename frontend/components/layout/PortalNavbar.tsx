@@ -21,6 +21,7 @@ export interface PortalNavItem {
 interface PortalNavbarProps {
   portalLabel: string;
   homeHref: string;
+  profileHref?: string;
   navItems: PortalNavItem[];
   navAriaLabel: string;
   user: UserOut;
@@ -29,6 +30,7 @@ interface PortalNavbarProps {
 export function PortalNavbar({
   portalLabel,
   homeHref,
+  profileHref,
   navItems,
   navAriaLabel,
   user,
@@ -106,10 +108,20 @@ export function PortalNavbar({
         </nav>
 
         <div className="flex shrink-0 items-center gap-3">
-          <div className="hidden lg:block text-right leading-tight">
-            <span className="block text-xs font-semibold text-primary-fg">{user.name}</span>
-            <span className="block text-[11px] text-primary-fg/80">{user.email}</span>
-          </div>
+          {profileHref ? (
+            <Link
+              href={profileHref}
+              className="hidden lg:block rounded-md px-2 py-1 text-right leading-tight hover:bg-primary-fg/10 transition-colors"
+            >
+              <span className="block text-xs font-semibold text-primary-fg">{user.name}</span>
+              <span className="block text-[11px] text-primary-fg/80">{user.email}</span>
+            </Link>
+          ) : (
+            <div className="hidden lg:block text-right leading-tight">
+              <span className="block text-xs font-semibold text-primary-fg">{user.name}</span>
+              <span className="block text-[11px] text-primary-fg/80">{user.email}</span>
+            </div>
+          )}
 
           <Button
             type="button"

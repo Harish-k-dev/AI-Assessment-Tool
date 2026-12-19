@@ -16,7 +16,8 @@ Base path: `/api/v1`. Format: JSON unless stated. Auth: session cookie or bearer
 | POST | /auth/google | Public | Exchange Google ID token. Reject if the email does not end in `@tce.edu` or is not in `users`. Returns session. |
 | POST | /auth/login | Public | Sign in with `@tce.edu` email and password. Returns session. |
 | POST | /auth/logout | Any | End session |
-| GET | /me | Any | Current user and role |
+| GET | /me | Any | Current user and profile |
+| PATCH | /me | Any | Update own profile fields (`name`, `register_no`, `roll_no`, `date_of_birth`, `semester`, `department`, `section`, `phone`, `designation`). Writes `audit_log`. |
 
 ## 3. Admin
 

@@ -41,6 +41,13 @@ CREATE TABLE users (
   name text NOT NULL,
   role user_role NOT NULL,
   register_no text,
+  roll_no text,
+  date_of_birth date,
+  semester int,
+  department text,
+  section text,
+  phone text,
+  designation text,
   password_hash text,
   is_active boolean NOT NULL DEFAULT true
 );

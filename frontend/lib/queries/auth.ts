@@ -2,7 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api';
-import type { GoogleAuthRequest, LoginRequest, LogoutResponse, UserOut } from '@/lib/types';
+import type {
+  GoogleAuthRequest,
+  LoginRequest,
+  LogoutResponse,
+  ProfileUpdateRequest,
+  UserOut,
+} from '@/lib/types';
 
 export const AUTH_QUERY_KEY = ['me'] as const;
 
@@ -29,6 +35,16 @@ export function useGoogleAuth() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: GoogleAuthRequest) => api.post<UserOut>('/auth/google', body),
+    onSuccess: (user) => {
+      qc.setQueryData(AUTH_QUERY_KEY, user);
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ProfileUpdateRequest) => api.patch<UserOut>('/me', body),
     onSuccess: (user) => {
       qc.setQueryData(AUTH_QUERY_KEY, user);
     },

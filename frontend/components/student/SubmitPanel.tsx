@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Loader2, Lock, Send } from 'lucide-react';
+import { CheckCircle2, Loader2, Lock, RefreshCw, Send } from 'lucide-react';
 import { ApiError } from '@/api';
 import { FileDropzone } from '@/components/common/FileDropzone';
 import { Button } from '@/components/ui/Button';
@@ -12,13 +12,21 @@ import type { SubmissionOut } from '@/lib/types';
 interface SubmitPanelProps {
   assignmentId: string;
   acceptsSubmission: boolean;
+  latestAttempt?: SubmissionOut | null;
 }
 
-export function SubmitPanel({ assignmentId, acceptsSubmission }: SubmitPanelProps) {
+export function SubmitPanel({
+  assignmentId,
+  acceptsSubmission,
+  latestAttempt = null,
+}: SubmitPanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [serverError, setServerError] = useState('');
   const [lastSuccess, setLastSuccess] = useState<SubmissionOut | null>(null);
+  const [showResubmit, setShowResubmit] = useState(false);
   const submitMutation = useSubmitAssignment(assignmentId);
+
+  const submittedAttempt = latestAttempt ?? lastSuccess;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,6 +37,7 @@ export function SubmitPanel({ assignmentId, acceptsSubmission }: SubmitPanelProp
       const created = await submitMutation.mutateAsync(file);
       setLastSuccess(created);
       setFile(null);
+      setShowResubmit(false);
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.message);
@@ -61,19 +70,74 @@ export function SubmitPanel({ assignmentId, acceptsSubmission }: SubmitPanelProp
     );
   }
 
+  if (submittedAttempt && !showResubmit) {
+    return (
+      <section
+        aria-live="polite"
+        className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-sm space-y-4"
+      >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-success/15 text-success">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-heading text-lg sm:text-xl font-semibold text-secondary">
+                Assignment file uploaded
+              </h2>
+              <p className="mt-1 text-sm text-muted-fg tabular-nums">
+                Attempt #{submittedAttempt.attempt_no} submitted on{' '}
+                {formatDateTime(submittedAttempt.submitted_at)}
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setServerError('');
+              setFile(null);
+              setShowResubmit(true);
+            }}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            Upload new file
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <form
       onSubmit={handleSubmit}
       className="rounded-2xl border border-border bg-surface p-6 sm:p-7 shadow-sm space-y-5"
     >
-      <div>
-        <h2 className="font-heading text-[20px] sm:text-[22px] font-semibold text-secondary">
-          Submit assignment
-        </h2>
-        <p className="mt-1.5 text-sm sm:text-base text-muted-fg leading-relaxed">
-          Attach your PDF or DOCX file below. If you resubmit before the cutoff, your latest
-          attempt counts for marks.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-heading text-[20px] sm:text-[22px] font-semibold text-secondary">
+            {submittedAttempt ? 'Upload a new file' : 'Submit assignment'}
+          </h2>
+          <p className="mt-1.5 text-sm sm:text-base text-muted-fg leading-relaxed">
+            Attach your PDF or DOCX file below. If you resubmit before the cutoff, your latest
+            attempt counts for marks.
+          </p>
+        </div>
+        {submittedAttempt && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setFile(null);
+              setServerError('');
+              setShowResubmit(false);
+            }}
+          >
+            Cancel
+          </Button>
+        )}
       </div>
 
       <FileDropzone
@@ -87,23 +151,6 @@ export function SubmitPanel({ assignmentId, acceptsSubmission }: SubmitPanelProp
         disabled={submitMutation.isPending}
         externalError={serverError}
       />
-
-      {lastSuccess ? (
-        <div
-          aria-live="polite"
-          className="animate-scale-in flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
-        >
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          <div>
-            <p className="font-semibold">
-              Attempt #{lastSuccess.attempt_no} submitted successfully
-            </p>
-            <p className="mt-0.5 text-xs opacity-90 tabular-nums">
-              Recorded on {formatDateTime(lastSuccess.submitted_at)}
-            </p>
-          </div>
-        </div>
-      ) : null}
 
       <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-muted-fg">

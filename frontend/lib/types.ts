@@ -25,7 +25,26 @@ export interface UserOut {
   name: string;
   role: UserRole;
   register_no: string | null;
+  roll_no?: string | null;
+  date_of_birth?: string | null;
+  semester?: number | null;
+  department?: string | null;
+  section?: string | null;
+  phone?: string | null;
+  designation?: string | null;
   is_active: boolean;
+}
+
+export interface ProfileUpdateRequest {
+  name?: string;
+  register_no?: string | null;
+  roll_no?: string | null;
+  date_of_birth?: string | null;
+  semester?: number | null;
+  department?: string | null;
+  section?: string | null;
+  phone?: string | null;
+  designation?: string | null;
 }
 
 export interface GoogleAuthRequest {

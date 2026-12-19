@@ -33,3 +33,12 @@ CREATE TABLE gform_unmatched (
 -- 5. Imported form responses must not be imported twice.
 CREATE UNIQUE INDEX one_submission_per_gform_response
   ON submissions (assignment_id, gform_response_id) WHERE gform_response_id IS NOT NULL;
+
+-- 6. Student and faculty profile fields on users.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS roll_no text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth date;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS semester int;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS department text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS section text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone text;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS designation text;

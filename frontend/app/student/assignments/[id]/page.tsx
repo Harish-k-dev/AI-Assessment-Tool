@@ -198,6 +198,7 @@ export default function StudentAssignmentDetailPage() {
               <SubmitPanel
                 assignmentId={assignment.id}
                 acceptsSubmission={penalty_preview.accepts_submission}
+                latestAttempt={attempts[0] ?? null}
               />
             )}
           </ScrollReveal>
