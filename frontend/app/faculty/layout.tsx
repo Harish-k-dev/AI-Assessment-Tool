@@ -55,11 +55,6 @@ export default function FacultyLayout({ children }: { children: React.ReactNode 
       href: '/faculty/assignments/new',
       active: pathname === '/faculty/assignments/new',
     },
-    {
-      label: 'Profile',
-      href: '/faculty/profile',
-      active: pathname === '/faculty/profile',
-    },
   ];
 
   return (

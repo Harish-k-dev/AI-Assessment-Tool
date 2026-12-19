@@ -142,10 +142,21 @@ export function PortalNavbar({
           aria-label="Mobile navigation"
           className="border-t border-primary-fg/15 bg-primary px-4 py-3 md:hidden space-y-1 text-sm"
         >
-          <div className="mb-2 rounded-md bg-primary-fg/10 px-3 py-2 leading-tight">
-            <p className="truncate text-xs font-semibold text-primary-fg">{user.name}</p>
-            <p className="truncate text-[11px] text-primary-fg/80">{user.email}</p>
-          </div>
+          {profileHref ? (
+            <Link
+              href={profileHref}
+              onClick={() => setMenuOpen(false)}
+              className="mb-2 block rounded-md bg-primary-fg/10 px-3 py-2 leading-tight hover:bg-primary-fg/15"
+            >
+              <p className="truncate text-xs font-semibold text-primary-fg">{user.name}</p>
+              <p className="truncate text-[11px] text-primary-fg/80">{user.email}</p>
+            </Link>
+          ) : (
+            <div className="mb-2 rounded-md bg-primary-fg/10 px-3 py-2 leading-tight">
+              <p className="truncate text-xs font-semibold text-primary-fg">{user.name}</p>
+              <p className="truncate text-[11px] text-primary-fg/80">{user.email}</p>
+            </div>
+          )}
           {navItems.map((item) => {
             const isActive = item.active ?? pathname === item.href;
             return (

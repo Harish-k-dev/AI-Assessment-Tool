@@ -17,7 +17,6 @@ export function StudentTopBar({ user, subjects }: StudentTopBarProps) {
       href: `/student/subjects/${subj.id}`,
       title: subj.name,
     })),
-    { label: 'Profile', href: '/student/profile' },
   ];
 
   return (

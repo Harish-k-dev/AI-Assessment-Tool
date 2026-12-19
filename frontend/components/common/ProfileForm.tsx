@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, UserCircle2 } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useUpdateProfile } from '@/lib/queries/auth';
 import type { UserOut } from '@/lib/types';
@@ -66,31 +66,10 @@ export function ProfileForm({ user, portalRole }: ProfileFormProps) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-border bg-surface p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <UserCircle2 className="h-7 w-7" aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="font-heading text-lg font-semibold text-fg">{user.name}</h2>
-            <p className="text-sm text-muted-fg">{user.email}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-fg">
-            {portalRole === 'STUDENT' ? 'Student' : 'Faculty'}
-          </span>
-          <span className="rounded-full border border-border bg-bg px-3 py-1 text-xs font-medium text-fg">
-            {user.is_active ? 'Active' : 'Inactive'}
-          </span>
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSubmit}
-        className="rounded-lg border border-border bg-surface p-6 space-y-6"
-      >
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-lg border border-border bg-surface p-6 space-y-6"
+    >
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="prof-name" className="block text-sm font-medium text-fg">
@@ -265,6 +244,5 @@ export function ProfileForm({ user, portalRole }: ProfileFormProps) {
           </Button>
         </div>
       </form>
-    </div>
   );
 }
