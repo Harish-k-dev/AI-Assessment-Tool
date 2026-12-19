@@ -2,15 +2,18 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Edit, Eye, Play, Send, UploadCloud } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Edit, Eye, Play, Send, Trash2, UploadCloud } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatMarks, humanizeAssignmentType } from '@/format';
 import {
   useAssignmentSubmissions,
+  useDeleteAssignment,
   useFacultyAssignment,
   usePublishAssignment,
 } from '@/lib/queries/faculty';
@@ -22,10 +25,14 @@ export default function AssignmentOverviewPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const router = useRouter();
   const { data: assignment, isLoading, isError, error, refetch } = useFacultyAssignment(id);
   const { data: submissions = [], isLoading: subsLoading } = useAssignmentSubmissions(id);
   const publishMutation = usePublishAssignment(id);
+  const deleteMutation = useDeleteAssignment();
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   if (isLoading) return <CardSkeletonList count={2} />;
   if (isError || !assignment) {
@@ -106,6 +113,18 @@ export default function AssignmentOverviewPage({
               Release marks
             </Button>
           </Link>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setDeleteError(null);
+              setConfirmDeleteOpen(true);
+            }}
+            className="border-danger/30 text-danger hover:bg-danger/10"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete
+          </Button>
         </div>
       </div>
 
@@ -229,6 +248,32 @@ export default function AssignmentOverviewPage({
           </div>
         )}
       </section>
+
+      <ConfirmDialog
+        open={confirmDeleteOpen}
+        title={`Delete "${assignment.title}"?`}
+        description="This permanently removes the assignment, its rubric criteria, and any student submissions or marks."
+        confirmLabel="Delete assignment"
+        pending={deleteMutation.isPending}
+        error={deleteError}
+        onCancel={() => {
+          if (!deleteMutation.isPending) {
+            setConfirmDeleteOpen(false);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={async () => {
+          setDeleteError(null);
+          try {
+            await deleteMutation.mutateAsync(assignment.id);
+            router.push('/faculty');
+          } catch (err) {
+            setDeleteError(
+              err instanceof Error ? err.message : 'Unable to delete assignment.'
+            );
+          }
+        }}
+      />
     </div>
   );
 }

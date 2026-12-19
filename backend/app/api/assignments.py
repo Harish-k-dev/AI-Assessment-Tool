@@ -88,6 +88,15 @@ def update_assignment(
     return svc.update_assignment(db, assignment_id, uuid.UUID(user["id"]), body)
 
 
+@router.delete("/{assignment_id}", status_code=204)
+def delete_assignment(
+    assignment_id: uuid.UUID,
+    user: dict = Depends(require_role("FACULTY")),
+    db: Session = Depends(get_db),
+):
+    svc.delete_assignment(db, assignment_id, uuid.UUID(user["id"]))
+
+
 @router.put("/{assignment_id}/rubric", response_model=list[RubricCriterionOut])
 def replace_rubric(
     assignment_id: uuid.UUID,

@@ -11,9 +11,16 @@ from app.db.models import (
     Assignment,
     AssignmentStatus,
     AssignmentType,
+    CriterionScore,
+    Evaluation,
+    GformUnmatched,
+    Group,
+    GroupMember,
+    Mark,
     RubricCriterion,
     SampleDocument,
     SampleKind,
+    Submission,
 )
 from app.schemas.assignments import AssignmentCreate, AssignmentUpdate, RubricCriterionIn
 from app.services.audit import write_audit
@@ -245,3 +252,78 @@ def link_gform(db: Session, assignment_id: uuid.UUID, faculty_id: uuid.UUID, for
     assignment.config_json = cfg
     db.flush()
     return assignment
+
+
+def delete_assignment(db: Session, assignment_id: uuid.UUID, faculty_id: uuid.UUID) -> None:
+    """Delete an assignment and all dependent records in FK-safe order."""
+    assignment = _get_faculty_assignment(db, assignment_id, faculty_id)
+    before = {
+        "title": assignment.title,
+        "status": assignment.status.value,
+        "subject_id": str(assignment.subject_id),
+    }
+
+    submission_ids = [
+        row[0]
+        for row in db.query(Submission.id).filter(Submission.assignment_id == assignment.id).all()
+    ]
+    criterion_ids = [
+        row[0]
+        for row in db.query(RubricCriterion.id)
+        .filter(RubricCriterion.assignment_id == assignment.id)
+        .all()
+    ]
+
+    if submission_ids:
+        evaluation_ids = [
+            row[0]
+            for row in db.query(Evaluation.id)
+            .filter(Evaluation.submission_id.in_(submission_ids))
+            .all()
+        ]
+        if evaluation_ids:
+            db.query(CriterionScore).filter(CriterionScore.evaluation_id.in_(evaluation_ids)).delete(
+                synchronize_session=False
+            )
+        if criterion_ids:
+            db.query(CriterionScore).filter(CriterionScore.criterion_id.in_(criterion_ids)).delete(
+                synchronize_session=False
+            )
+        db.query(Mark).filter(Mark.submission_id.in_(submission_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(Evaluation).filter(Evaluation.submission_id.in_(submission_ids)).delete(
+            synchronize_session=False
+        )
+        db.query(Submission).filter(Submission.assignment_id == assignment.id).delete(
+            synchronize_session=False
+        )
+    elif criterion_ids:
+        db.query(CriterionScore).filter(CriterionScore.criterion_id.in_(criterion_ids)).delete(
+            synchronize_session=False
+        )
+
+    db.query(GroupMember).filter(GroupMember.assignment_id == assignment.id).delete(
+        synchronize_session=False
+    )
+    db.query(Group).filter(Group.assignment_id == assignment.id).delete(synchronize_session=False)
+    db.query(GformUnmatched).filter(GformUnmatched.assignment_id == assignment.id).delete(
+        synchronize_session=False
+    )
+    db.query(SampleDocument).filter(SampleDocument.assignment_id == assignment.id).delete(
+        synchronize_session=False
+    )
+    db.query(RubricCriterion).filter(RubricCriterion.assignment_id == assignment.id).delete(
+        synchronize_session=False
+    )
+
+    write_audit(
+        db,
+        actor_id=faculty_id,
+        action="ASSIGNMENT_DELETE",
+        entity="assignments",
+        entity_id=assignment.id,
+        before=before,
+    )
+    db.delete(assignment)
+    db.flush()

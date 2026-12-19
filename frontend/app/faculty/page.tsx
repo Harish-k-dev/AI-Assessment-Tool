@@ -2,17 +2,22 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { FileText, Plus } from 'lucide-react';
+import { FileText, Plus, Trash2 } from 'lucide-react';
 import { ScrollReveal } from '@/components/animations/ScrollReveal';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { SpotlightCard } from '@/components/student/SpotlightCard';
 import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatMarks, humanizeAssignmentType } from '@/format';
-import { useFacultyAssignments } from '@/lib/queries/faculty';
+import {
+  useDeleteAssignment,
+  useFacultyAssignments,
+  type FacultyAssignmentOut,
+} from '@/lib/queries/faculty';
 
 const FILTERS = [
   { id: 'ALL', label: 'All' },
@@ -26,7 +31,10 @@ const FILTERS = [
 export default function FacultyDashboardPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('ALL');
   const [search, setSearch] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<FacultyAssignmentOut | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { data, isLoading, isError, error, refetch } = useFacultyAssignments();
+  const deleteAssignment = useDeleteAssignment();
 
   if (isLoading) {
     return <CardSkeletonList count={4} />;
@@ -124,12 +132,27 @@ export default function FacultyDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
-                  <Link href={`/faculty/assignments/${asg.id}/evaluation`}>
-                    <Button type="button" variant="outline" size="sm">
-                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                      View submissions
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link href={`/faculty/assignments/${asg.id}/evaluation`}>
+                      <Button type="button" variant="outline" size="sm">
+                        <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                        View submissions
+                      </Button>
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setDeleteError(null);
+                        setDeleteTarget(asg);
+                      }}
+                      className="border-danger/30 text-danger hover:bg-danger/10"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Delete
                     </Button>
-                  </Link>
+                  </div>
                   <Link
                     href={`/faculty/assignments/${asg.id}`}
                     className="text-xs font-medium text-primary hover:underline"
@@ -142,6 +165,33 @@ export default function FacultyDashboardPage() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title={`Delete "${deleteTarget?.title ?? 'assignment'}"?`}
+        description="This permanently removes the assignment, its rubric criteria, and any student submissions or marks."
+        confirmLabel="Delete assignment"
+        pending={deleteAssignment.isPending}
+        error={deleteError}
+        onCancel={() => {
+          if (!deleteAssignment.isPending) {
+            setDeleteTarget(null);
+            setDeleteError(null);
+          }
+        }}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          setDeleteError(null);
+          try {
+            await deleteAssignment.mutateAsync(deleteTarget.id);
+            setDeleteTarget(null);
+          } catch (err) {
+            setDeleteError(
+              err instanceof Error ? err.message : 'Unable to delete assignment.'
+            );
+          }
+        }}
+      />
     </div>
   );
 }

@@ -196,6 +196,17 @@ export function usePublishAssignment(id: string) {
   });
 }
 
+export function useDeleteAssignment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (assignmentId: string) => api.del<void>(`/assignments/${assignmentId}`),
+    onSuccess: (_data, assignmentId) => {
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments'] });
+      qc.removeQueries({ queryKey: ['faculty', 'assignments', assignmentId] });
+    },
+  });
+}
+
 export function useAssignmentSubmissions(id: string) {
   return useQuery({
     queryKey: ['faculty', 'assignments', id, 'submissions'],

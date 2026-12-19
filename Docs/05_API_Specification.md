@@ -39,6 +39,7 @@ Base path: `/api/v1`. Format: JSON unless stated. Auth: session cookie or bearer
 | GET | /assignments?subject_id=&status= | List own assignments | |
 | GET | /assignments/{id} | Detail with rubric and samples | |
 | PUT | /assignments/{id} | Update fields | Allowed in any state before MARKS_RELEASED |
+| DELETE | /assignments/{id} | Delete assignment and dependent records | Faculty must teach the subject; writes audit log |
 | PUT | /assignments/{id}/rubric | Replace criteria list | Increments `rubric_version` |
 | POST | /assignments/{id}/samples | Upload sample (multipart: kind, file) | |
 | DELETE | /assignments/{id}/samples/{sid} | Remove sample | |
