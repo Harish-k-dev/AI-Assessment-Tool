@@ -7,12 +7,15 @@ import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatMarks } from '@/format';
 import {
   useAssignmentSubmissions,
   useBulkApprove,
   useFacultyAssignment,
   useStartEvaluation,
 } from '@/lib/queries/faculty';
+import type { SubmissionStatus } from '@/status';
 
 export default function EvaluationDashboardPage({
   params,
@@ -61,13 +64,26 @@ export default function EvaluationDashboardPage({
             disabled={startEval.isPending}
             onClick={() =>
               startEval.mutate(undefined, {
-                onSuccess: () => setBanner('Evaluation queued.'),
+                onSuccess: (res) => {
+                  if (res.queued === 0 && res.marks.length === 0) {
+                    setBanner('No submissions to evaluate.');
+                  } else if (res.queued === 0) {
+                    setBanner(
+                      `All submissions are already evaluated (${res.marks.length} mark record(s)).`
+                    );
+                  } else {
+                    const failNote = res.failed > 0 ? `, ${res.failed} failed` : '';
+                    setBanner(
+                      `Evaluation complete: ${res.completed} evaluated${failNote}. ${res.marks.length} mark record(s) ready.`
+                    );
+                  }
+                },
                 onError: (e) => setBanner(e instanceof Error ? e.message : 'Failed to start.'),
               })
             }
           >
             <Play className="h-4 w-4" aria-hidden="true" />
-            Run evaluation
+            {startEval.isPending ? 'Running evaluation...' : 'Run evaluation'}
           </Button>
           <Button
             disabled={bulkApprove.isPending}
@@ -112,15 +128,19 @@ export default function EvaluationDashboardPage({
                 <tr key={sub.id} className="hover:bg-bg/50">
                   <td className="px-4 py-3">
                     <div className="font-medium text-fg">
-                      {sub.student_name ?? sub.student_id.slice(0, 8)}
+                      {sub.student_name ?? (sub.student_id ? sub.student_id.slice(0, 8) : 'Group submission')}
                     </div>
                     {sub.register_no && (
                       <span className="text-xs text-muted-fg">{sub.register_no}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-xs text-muted-fg">{sub.status}</td>
-                  <td className="px-4 py-3 text-fg">{sub.ai_total ?? '—'}</td>
-                  <td className="px-4 py-3 font-medium text-fg">{sub.final_total ?? '—'}</td>
+                  <td className="px-4 py-3">
+                    <StatusBadge kind="submission" status={sub.status as SubmissionStatus} />
+                  </td>
+                  <td className="px-4 py-3 text-fg tabular-nums">{formatMarks(sub.ai_total)}</td>
+                  <td className="px-4 py-3 font-medium text-fg tabular-nums">
+                    {formatMarks(sub.final_total)}
+                  </td>
                   <td className="px-4 py-3 text-right">
                     <Link
                       href={`/faculty/assignments/${id}/submissions/${sub.id}`}

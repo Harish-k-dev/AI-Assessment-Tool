@@ -42,7 +42,8 @@ export interface FacultyAssignmentDetailOut extends FacultyAssignmentOut {
 
 export interface FacultySubmissionListItem {
   id: string;
-  student_id: string;
+  student_id: string | null;
+  group_id?: string | null;
   student_name?: string | null;
   register_no?: string | null;
   attempt_no: number;
@@ -242,12 +243,32 @@ export function useBulkApprove(assignmentId: string) {
   });
 }
 
+export interface StartEvaluationResult {
+  queued: number;
+  completed: number;
+  failed: number;
+  evaluation_ids: string[];
+  marks: {
+    submission_id: string;
+    student_id: string;
+    student_name: string | null;
+    register_no: string | null;
+    raw_total: string;
+    penalty_percent: string;
+    final_total: string;
+  }[];
+}
+
 export function useStartEvaluation(assignmentId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api.post(`/internal/assignments/${assignmentId}/start-evaluation`),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', assignmentId, 'submissions'] }),
+    mutationFn: () =>
+      api.post<StartEvaluationResult>(`/internal/assignments/${assignmentId}/start-evaluation`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', assignmentId, 'submissions'] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', assignmentId] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments'] });
+    },
   });
 }
 

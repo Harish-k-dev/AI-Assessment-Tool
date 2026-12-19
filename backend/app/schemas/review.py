@@ -11,13 +11,18 @@ class SubmissionListItem(BaseModel):
     id: uuid.UUID
     student_id: uuid.UUID | None
     group_id: uuid.UUID | None
+    student_name: str | None = None
+    register_no: str | None = None
     attempt_no: int
     status: SubmissionStatus
     submitted_at: datetime
     is_late: bool
     hours_late: Decimal
     total_ai_marks: Decimal | None = None
+    ai_total: Decimal | None = None
+    final_total: Decimal | None = None
     has_flags: bool = False
+    flagged_count: int = 0
 
 
 class CriterionScoreOut(BaseModel):

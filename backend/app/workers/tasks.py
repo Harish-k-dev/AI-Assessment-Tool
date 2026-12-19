@@ -43,16 +43,12 @@ def check_deadlines() -> int:
     return queued
 
 
-@celery_app.task(
-    name="app.workers.tasks.evaluate_submission",
-    bind=True,
-    max_retries=3,
-    default_retry_delay=30,
-)
-def evaluate_submission(self, evaluation_id: str) -> str:
+def run_evaluation(evaluation_id: str | uuid.UUID) -> str:
+    """Execute a single queued/failed evaluation synchronously and update marks."""
     db = SessionLocal()
     try:
-        ev = db.query(Evaluation).filter(Evaluation.id == uuid.UUID(evaluation_id)).first()
+        ev_uuid = evaluation_id if isinstance(evaluation_id, uuid.UUID) else uuid.UUID(evaluation_id)
+        ev = db.query(Evaluation).filter(Evaluation.id == ev_uuid).first()
         if not ev or ev.status not in {EvalStatus.QUEUED, EvalStatus.FAILED}:
             return "SKIPPED"
 
@@ -65,6 +61,10 @@ def evaluate_submission(self, evaluation_id: str) -> str:
             .all()
         )
 
+        if sub.status in {SubmissionStatus.SUBMITTED, SubmissionStatus.EVAL_FAILED}:
+            sub.status = SubmissionStatus(
+                transition("submission", sub.status.value, SubmissionStatus.EVALUATING.value)
+            )
         ev.status = EvalStatus.RUNNING
         ev.started_at = datetime.now(timezone.utc)
         db.commit()
@@ -134,7 +134,8 @@ def evaluate_submission(self, evaluation_id: str) -> str:
         return "DONE"
     except Exception as exc:
         db.rollback()
-        ev = db.query(Evaluation).filter(Evaluation.id == uuid.UUID(evaluation_id)).first()
+        ev_uuid = evaluation_id if isinstance(evaluation_id, uuid.UUID) else uuid.UUID(evaluation_id)
+        ev = db.query(Evaluation).filter(Evaluation.id == ev_uuid).first()
         if ev:
             ev.status = EvalStatus.FAILED
             ev.error = str(exc)
@@ -143,7 +144,24 @@ def evaluate_submission(self, evaluation_id: str) -> str:
                 sub.status = SubmissionStatus(
                     transition("submission", sub.status.value, SubmissionStatus.EVAL_FAILED.value)
                 )
+            if sub:
+                assignment = db.query(Assignment).filter(Assignment.id == sub.assignment_id).first()
+                if assignment:
+                    sched_svc.maybe_complete_assignment(db, assignment)
             db.commit()
-        raise self.retry(exc=exc)
+        raise
     finally:
         db.close()
+
+
+@celery_app.task(
+    name="app.workers.tasks.evaluate_submission",
+    bind=True,
+    max_retries=3,
+    default_retry_delay=30,
+)
+def evaluate_submission(self, evaluation_id: str) -> str:
+    try:
+        return run_evaluation(evaluation_id)
+    except Exception as exc:
+        raise self.retry(exc=exc)

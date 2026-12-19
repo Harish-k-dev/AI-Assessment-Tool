@@ -8,10 +8,12 @@ from app.db.models import (
     Assignment,
     CriterionScore,
     Evaluation,
+    Group,
     GroupMember,
     Mark,
     RubricCriterion,
     Submission,
+    User,
 )
 from app.deps import get_db, get_storage
 from app.schemas.review import (
@@ -29,6 +31,7 @@ from app.services import marks as marks_svc
 from app.services import scheduler as sched_svc
 from app.services.permissions import teaches_subject
 from app.storage.base import Storage
+from app.workers.tasks import run_evaluation
 
 router = APIRouter(tags=["review"])
 
@@ -40,6 +43,18 @@ def _check_faculty_assignment(db: Session, assignment_id: uuid.UUID, user: dict)
     if user["role"] == "FACULTY" and not teaches_subject(db, uuid.UUID(user["id"]), assignment.subject_id):
         raise HTTPException(403, detail={"error": {"code": "FORBIDDEN", "message": "You do not teach this subject."}})
     return assignment
+
+
+def _submission_owner_label(db: Session, sub: Submission) -> tuple[str | None, str | None]:
+    if sub.student_id is not None:
+        student = db.query(User).filter(User.id == sub.student_id).first()
+        if student:
+            return student.name, student.register_no
+    if sub.group_id is not None:
+        group = db.query(Group).filter(Group.id == sub.group_id).first()
+        if group:
+            return group.name, None
+    return None, None
 
 
 @router.get("/assignments/{assignment_id}/submissions", response_model=list[SubmissionListItem])
@@ -63,26 +78,34 @@ def list_assignment_submissions(
             .order_by(Evaluation.created_at.desc())
             .first()
         )
-        has_flags = False
+        flagged_count = 0
         if ev:
-            has_flags = (
+            flagged_count = (
                 db.query(CriterionScore)
                 .filter(CriterionScore.evaluation_id == ev.id, CriterionScore.flagged.is_(True))
-                .first()
-                is not None
+                .count()
             )
+        marks = db.query(Mark).filter(Mark.submission_id == sub.id).all()
+        final_total = marks[0].final_total if marks else None
+        student_name, register_no = _submission_owner_label(db, sub)
+        ai_total = ev.total_ai_marks if ev else None
         out.append(
             SubmissionListItem(
                 id=sub.id,
                 student_id=sub.student_id,
                 group_id=sub.group_id,
+                student_name=student_name,
+                register_no=register_no,
                 attempt_no=sub.attempt_no,
                 status=sub.status,
                 submitted_at=sub.submitted_at,
                 is_late=sub.is_late,
                 hours_late=sub.hours_late,
-                total_ai_marks=ev.total_ai_marks if ev else None,
-                has_flags=has_flags,
+                total_ai_marks=ai_total,
+                ai_total=ai_total,
+                final_total=final_total,
+                has_flags=flagged_count > 0,
+                flagged_count=flagged_count,
             )
         )
     return out
@@ -207,7 +230,15 @@ def re_evaluate_submission(
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Submission not found."}})
     assignment = _check_faculty_assignment(db, sub.assignment_id, user)
     ev = sched_svc.queue_submission_evaluation(db, sub, assignment)
-    return {"queued": ev is not None, "evaluation_id": str(ev.id) if ev else None}
+    if not ev:
+        return {"queued": False, "evaluation_id": None, "status": "SKIPPED"}
+    ev_id = ev.id
+    db.commit()
+    try:
+        outcome = run_evaluation(ev_id)
+    except Exception:
+        outcome = "FAILED"
+    return {"queued": True, "evaluation_id": str(ev_id), "status": outcome}
 
 
 @router.post("/assignments/{assignment_id}/approve-unflagged")
@@ -244,8 +275,49 @@ def start_evaluation(
     user: dict = Depends(require_role("FACULTY", "ADMIN")),
     db: Session = Depends(get_db),
 ):
+    _check_faculty_assignment(db, assignment_id, user)
     eval_ids = sched_svc.start_assignment_evaluation(db, assignment_id)
-    return {"queued": len(eval_ids), "evaluation_ids": [str(eid) for eid in eval_ids]}
+    db.commit()
+
+    completed = 0
+    failed = 0
+    for eid in eval_ids:
+        try:
+            outcome = run_evaluation(eid)
+            if outcome == "DONE":
+                completed += 1
+        except Exception:
+            failed += 1
+
+    db.expire_all()
+    subs = (
+        db.query(Submission)
+        .filter(Submission.assignment_id == assignment_id, Submission.is_latest.is_(True))
+        .all()
+    )
+    marks_out: list[dict] = []
+    for sub in subs:
+        student_name, register_no = _submission_owner_label(db, sub)
+        for m in db.query(Mark).filter(Mark.submission_id == sub.id).all():
+            marks_out.append(
+                {
+                    "submission_id": str(sub.id),
+                    "student_id": str(m.student_id),
+                    "student_name": student_name,
+                    "register_no": register_no,
+                    "raw_total": str(m.raw_total),
+                    "penalty_percent": str(m.penalty_percent),
+                    "final_total": str(m.final_total),
+                }
+            )
+
+    return {
+        "queued": len(eval_ids),
+        "completed": completed,
+        "failed": failed,
+        "evaluation_ids": [str(eid) for eid in eval_ids],
+        "marks": marks_out,
+    }
 
 
 @router.get("/submissions/{submission_id}/file")

@@ -49,7 +49,7 @@ def queue_submission_evaluation(db: Session, sub: Submission, assignment: Assign
 
 
 def start_assignment_evaluation(db: Session, assignment_id: uuid.UUID) -> list[uuid.UUID]:
-    """Claim an assignment at deadline and queue all latest submissions."""
+    """Claim an assignment and queue/collect all pending evaluations for its latest submissions."""
     assignment = db.query(Assignment).filter(Assignment.id == assignment_id).first()
     if not assignment:
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Assignment not found."}})
@@ -58,12 +58,23 @@ def start_assignment_evaluation(db: Session, assignment_id: uuid.UUID) -> list[u
         assignment.status = AssignmentStatus(
             transition("assignment", assignment.status.value, AssignmentStatus.CLOSED.value)
         )
-    try:
-        assignment.status = AssignmentStatus(
-            transition("assignment", assignment.status.value, AssignmentStatus.EVALUATING.value)
+    if assignment.status in {AssignmentStatus.CLOSED, AssignmentStatus.EVALUATED}:
+        try:
+            assignment.status = AssignmentStatus(
+                transition("assignment", assignment.status.value, AssignmentStatus.EVALUATING.value)
+            )
+        except InvalidTransition as exc:
+            raise HTTPException(409, detail={"error": {"code": "STATE_CONFLICT", "message": str(exc)}}) from exc
+    elif assignment.status != AssignmentStatus.EVALUATING:
+        raise HTTPException(
+            409,
+            detail={
+                "error": {
+                    "code": "STATE_CONFLICT",
+                    "message": f"assignment: {assignment.status.value} -> EVALUATING is not allowed",
+                }
+            },
         )
-    except InvalidTransition as exc:
-        raise HTTPException(409, detail={"error": {"code": "STATE_CONFLICT", "message": str(exc)}}) from exc
 
     subs = (
         db.query(Submission)
@@ -75,6 +86,18 @@ def start_assignment_evaluation(db: Session, assignment_id: uuid.UUID) -> list[u
         ev = queue_submission_evaluation(db, sub, assignment)
         if ev:
             eval_ids.append(ev.id)
+        else:
+            queued_ev = (
+                db.query(Evaluation)
+                .filter(
+                    Evaluation.submission_id == sub.id,
+                    Evaluation.rubric_version == assignment.rubric_version,
+                    Evaluation.status == EvalStatus.QUEUED,
+                )
+                .first()
+            )
+            if queued_ev:
+                eval_ids.append(queued_ev.id)
 
     write_audit(
         db,
@@ -84,6 +107,8 @@ def start_assignment_evaluation(db: Session, assignment_id: uuid.UUID) -> list[u
         entity_id=assignment.id,
         after={"queued_evaluations": len(eval_ids)},
     )
+    if not eval_ids:
+        maybe_complete_assignment(db, assignment)
     db.flush()
     return eval_ids
 
