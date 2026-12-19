@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FileText, Plus, Trash2 } from 'lucide-react';
 import { ScrollReveal } from '@/components/animations/ScrollReveal';
 import { ErrorState } from '@/components/common/ErrorState';
@@ -28,13 +29,33 @@ const FILTERS = [
   { id: 'MARKS_RELEASED', label: 'Marks released' },
 ] as const;
 
-export default function FacultyDashboardPage() {
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('ALL');
+type FilterId = (typeof FILTERS)[number]['id'];
+
+function isValidFilter(val: string | null): val is FilterId {
+  return FILTERS.some((f) => f.id === val);
+}
+
+function FacultyDashboardContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const statusParam = searchParams.get('status');
+  const [filter, setFilter] = useState<FilterId>(
+    isValidFilter(statusParam) ? statusParam : 'ALL'
+  );
   const [search, setSearch] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<FacultyAssignmentOut | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { data, isLoading, isError, error, refetch } = useFacultyAssignments();
   const deleteAssignment = useDeleteAssignment();
+
+  useEffect(() => {
+    setFilter(isValidFilter(statusParam) ? statusParam : 'ALL');
+  }, [statusParam]);
+
+  function handleFilterSelect(next: FilterId) {
+    setFilter(next);
+    router.replace(next === 'ALL' ? '/faculty' : `/faculty?status=${next}`);
+  }
 
   if (isLoading) {
     return <CardSkeletonList count={4} />;
@@ -80,7 +101,7 @@ export default function FacultyDashboardPage() {
             <button
               key={f.id}
               type="button"
-              onClick={() => setFilter(f.id)}
+              onClick={() => handleFilterSelect(f.id)}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 filter === f.id
                   ? 'border-primary bg-primary text-primary-fg'
@@ -193,5 +214,13 @@ export default function FacultyDashboardPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function FacultyDashboardPage() {
+  return (
+    <Suspense fallback={<CardSkeletonList count={4} />}>
+      <FacultyDashboardContent />
+    </Suspense>
   );
 }

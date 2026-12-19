@@ -1,6 +1,8 @@
 'use client';
 
+import { Suspense } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -27,8 +29,12 @@ interface TaggedAssignment {
   subject: SubjectOut;
 }
 
-export default function StudentDashboardPage() {
+function StudentDashboardContent() {
   const { data: me } = useMe();
+  const searchParams = useSearchParams();
+  const viewParam = searchParams.get('view');
+  const view: 'all' | 'active' | 'completed' =
+    viewParam === 'active' || viewParam === 'completed' ? viewParam : 'all';
 
   const {
     data: subjects = [],
@@ -96,16 +102,16 @@ export default function StudentDashboardPage() {
       return new Date(a.assignment.deadline).getTime() - new Date(b.assignment.deadline).getTime();
     });
 
-  const released = allItems.filter(({ assignment }) => assignment.status === 'MARKS_RELEASED');
+  const completedAssignments = allItems.filter(
+    ({ assignment }) => assignment.status === 'MARKS_RELEASED'
+  );
 
   return (
     <div className="space-y-12">
-      {/* Expressive Welcome Hero */}
       <section
         aria-labelledby="welcome-heading"
         className="relative overflow-hidden rounded-3xl border border-border bg-surface p-7 sm:p-10 shadow-sm"
       >
-        {/* Subtle Token-Only Ambient Shapes */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary/[0.06] blur-3xl dark:bg-primary/[0.12]"
@@ -157,10 +163,10 @@ export default function StudentDashboardPage() {
 
           <div className="flex shrink-0 flex-wrap items-center gap-3">
             <a
-              href="#upcoming-deadlines"
+              href={view === 'completed' ? '#completed-assignments' : '#active-assignments'}
               className="group inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-primary-fg shadow-sm hover:bg-primary-hover active:scale-[0.985] transition-all w-full sm:w-auto"
             >
-              <span>View upcoming</span>
+              <span>{view === 'completed' ? 'View completed' : 'View assignments'}</span>
               <ArrowDown
                 className="h-4 w-4 transition-transform duration-150 group-hover:translate-y-0.5"
                 aria-hidden="true"
@@ -174,201 +180,220 @@ export default function StudentDashboardPage() {
         <CardSkeletonList count={4} />
       ) : (
         <>
-          {/* Upcoming Deadlines */}
-          <ScrollReveal>
-            <section id="upcoming-deadlines" aria-labelledby="due-soon-heading" className="space-y-5 scroll-mt-24">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-warning/15 text-warning">
-                    <CalendarClock className="h-5 w-5" aria-hidden="true" />
+          {view === 'all' && (
+            <ScrollReveal>
+              <section id="upcoming-deadlines" aria-labelledby="due-soon-heading" className="space-y-5 scroll-mt-24">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-warning/15 text-warning">
+                      <CalendarClock className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2
+                      id="due-soon-heading"
+                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
+                    >
+                      Upcoming deadlines
+                    </h2>
                   </div>
-                  <h2
-                    id="due-soon-heading"
-                    className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                  >
-                    Upcoming deadlines
-                  </h2>
+                  {dueSoon.length > 0 ? (
+                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
+                      {dueSoon.length} due within 7 days
+                    </span>
+                  ) : null}
                 </div>
-                {dueSoon.length > 0 ? (
-                  <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
-                    {dueSoon.length} due within 7 days
-                  </span>
-                ) : null}
-              </div>
 
-              {dueSoon.length === 0 ? (
-                <EmptyState
-                  title="No upcoming deadlines"
-                  description="Assignments due within the next 7 days will appear here automatically."
-                />
-              ) : (
-                <div className="space-y-4">
-                  {dueSoon.map(({ assignment, subject }, idx) => (
-                    <AssignmentCard
-                      key={assignment.id}
-                      assignment={assignment}
-                      subjectLabel={`${subject.code} • ${subject.name}`}
-                      index={idx}
-                    />
-                  ))}
+                {dueSoon.length === 0 ? (
+                  <EmptyState
+                    title="No upcoming deadlines"
+                    description="Assignments due within the next 7 days will appear here automatically."
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {dueSoon.map(({ assignment, subject }, idx) => (
+                      <AssignmentCard
+                        key={assignment.id}
+                        assignment={assignment}
+                        subjectLabel={`${subject.code} • ${subject.name}`}
+                        index={idx}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </ScrollReveal>
+          )}
+
+          {(view === 'all' || view === 'active') && (
+            <ScrollReveal delayMs={25}>
+              <section id="active-assignments" aria-labelledby="active-assignments-heading" className="space-y-5 scroll-mt-24">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2
+                      id="active-assignments-heading"
+                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
+                    >
+                      Active assignments
+                    </h2>
+                  </div>
+                  {activeAssignments.length > 0 ? (
+                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
+                      {activeAssignments.length} active
+                    </span>
+                  ) : null}
                 </div>
-              )}
-            </section>
-          </ScrollReveal>
 
-          {/* Active Assignments */}
-          <ScrollReveal delayMs={25}>
-            <section id="active-assignments" aria-labelledby="active-assignments-heading" className="space-y-5 scroll-mt-24">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+                {activeAssignments.length === 0 ? (
+                  <EmptyState
+                    title="No active assignments"
+                    description="Published assignments across your enrolled courses will appear here."
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {activeAssignments.map(({ assignment, subject }, idx) => (
+                      <AssignmentCard
+                        key={assignment.id}
+                        assignment={assignment}
+                        subjectLabel={`${subject.code} • ${subject.name}`}
+                        index={idx}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </ScrollReveal>
+          )}
+
+          {view === 'all' && (
+            <ScrollReveal delayMs={40}>
+              <section aria-labelledby="subjects-heading" className="space-y-5">
                 <div className="flex items-center gap-3">
                   <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <ClipboardList className="h-5 w-5" aria-hidden="true" />
+                    <BookOpen className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <h2
-                    id="active-assignments-heading"
+                    id="subjects-heading"
                     className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
                   >
-                    Active assignments
+                    My subjects
                   </h2>
                 </div>
-                {activeAssignments.length > 0 ? (
-                  <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
-                    {activeAssignments.length} active
-                  </span>
-                ) : null}
-              </div>
 
-              {activeAssignments.length === 0 ? (
-                <EmptyState
-                  title="No active assignments"
-                  description="Published assignments across your enrolled courses will appear here."
-                />
-              ) : (
-                <div className="space-y-4">
-                  {activeAssignments.map(({ assignment, subject }, idx) => (
-                    <AssignmentCard
-                      key={assignment.id}
-                      assignment={assignment}
-                      subjectLabel={`${subject.code} • ${subject.name}`}
-                      index={idx}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </ScrollReveal>
+                {subjects.length === 0 ? (
+                  <EmptyState
+                    title="No subjects enrolled"
+                    description="Contact the administrator if your subject enrollments are missing."
+                  />
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {subjects.map((subject, idx) => {
+                      const list = assignmentQueries[idx]?.data ?? [];
+                      const openCount = list.filter((a) => a.status === 'PUBLISHED').length;
+                      const totalCount = list.length;
 
-          {/* My Subjects */}
-          <ScrollReveal delayMs={40}>
-            <section aria-labelledby="subjects-heading" className="space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <BookOpen className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h2
-                  id="subjects-heading"
-                  className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                >
-                  My subjects
-                </h2>
-              </div>
-
-              {subjects.length === 0 ? (
-                <EmptyState
-                  title="No subjects enrolled"
-                  description="Contact the administrator if your subject enrollments are missing."
-                />
-              ) : (
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                  {subjects.map((subject, idx) => {
-                    const list = assignmentQueries[idx]?.data ?? [];
-                    const openCount = list.filter((a) => a.status === 'PUBLISHED').length;
-                    const totalCount = list.length;
-
-                    return (
-                      <Link
-                        key={subject.id}
-                        href={`/student/subjects/${subject.id}`}
-                        className="group block rounded-2xl focus-visible:outline-none"
-                      >
-                        <SpotlightCard
-                          style={{ animationDelay: `${Math.min(idx, 6) * 50}ms` }}
-                          className="animate-fade-up h-full p-6 sm:p-7 flex flex-col justify-between gap-6"
+                      return (
+                        <Link
+                          key={subject.id}
+                          href={`/student/subjects/${subject.id}`}
+                          className="group block rounded-2xl focus-visible:outline-none"
                         >
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="inline-flex items-center rounded-lg bg-primary/10 px-3 py-1 text-[13px] font-semibold text-primary">
-                                {subject.code}
-                              </span>
-                              {subject.department ? (
-                                <span className="text-[13px] font-medium text-muted-fg">
-                                  {subject.department}
+                          <SpotlightCard
+                            style={{ animationDelay: `${Math.min(idx, 6) * 50}ms` }}
+                            className="animate-fade-up h-full p-6 sm:p-7 flex flex-col justify-between gap-6"
+                          >
+                            <div className="space-y-3">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="inline-flex items-center rounded-lg bg-primary/10 px-3 py-1 text-[13px] font-semibold text-primary">
+                                  {subject.code}
                                 </span>
-                              ) : null}
+                                {subject.department ? (
+                                  <span className="text-[13px] font-medium text-muted-fg">
+                                    {subject.department}
+                                  </span>
+                                ) : null}
+                              </div>
+
+                              <h3 className="font-heading text-xl sm:text-[21px] font-semibold leading-snug text-secondary group-hover:text-primary transition-colors break-words">
+                                {subject.name}
+                              </h3>
+
+                              <p className="text-[15px] text-muted-fg tabular-nums">
+                                {openCount} open • {totalCount} total{' '}
+                                {totalCount === 1 ? 'assignment' : 'assignments'}
+                              </p>
                             </div>
 
-                            <h3 className="font-heading text-xl sm:text-[21px] font-semibold leading-snug text-secondary group-hover:text-primary transition-colors break-words">
-                              {subject.name}
-                            </h3>
+                            <div className="flex items-center justify-between border-t border-border pt-4 text-base font-semibold text-primary">
+                              <span>View subject</span>
+                              <ArrowRight
+                                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1.5"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </SpotlightCard>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </ScrollReveal>
+          )}
 
-                            <p className="text-[15px] text-muted-fg tabular-nums">
-                              {openCount} open • {totalCount} total{' '}
-                              {totalCount === 1 ? 'assignment' : 'assignments'}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center justify-between border-t border-border pt-4 text-base font-semibold text-primary">
-                            <span>View subject</span>
-                            <ArrowRight
-                              className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1.5"
-                              aria-hidden="true"
-                            />
-                          </div>
-                        </SpotlightCard>
-                      </Link>
-                    );
-                  })}
+          {(view === 'all' || view === 'completed') && (
+            <ScrollReveal delayMs={60}>
+              <section id="completed-assignments" aria-labelledby="released-heading" className="space-y-5 scroll-mt-24">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-success/15 text-success">
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <h2
+                      id="released-heading"
+                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
+                    >
+                      Completed assignments
+                    </h2>
+                  </div>
+                  {completedAssignments.length > 0 ? (
+                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
+                      {completedAssignments.length} completed
+                    </span>
+                  ) : null}
                 </div>
-              )}
-            </section>
-          </ScrollReveal>
 
-          {/* Released Marks */}
-          <ScrollReveal delayMs={60}>
-            <section aria-labelledby="released-heading" className="space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-success/15 text-success">
-                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h2
-                  id="released-heading"
-                  className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                >
-                  Released marks
-                </h2>
-              </div>
-
-              {released.length === 0 ? (
-                <EmptyState
-                  title="No released marks yet"
-                  description="Officially released assignment marks and faculty feedback will appear here."
-                />
-              ) : (
-                <div className="space-y-4">
-                  {released.map(({ assignment, subject }, idx) => (
-                    <AssignmentCard
-                      key={assignment.id}
-                      assignment={assignment}
-                      subjectLabel={`${subject.code} • ${subject.name}`}
-                      index={idx}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </ScrollReveal>
+                {completedAssignments.length === 0 ? (
+                  <EmptyState
+                    title="No completed assignments yet"
+                    description="Assignments with officially released marks and feedback will appear here."
+                  />
+                ) : (
+                  <div className="space-y-4">
+                    {completedAssignments.map(({ assignment, subject }, idx) => (
+                      <AssignmentCard
+                        key={assignment.id}
+                        assignment={assignment}
+                        subjectLabel={`${subject.code} • ${subject.name}`}
+                        index={idx}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            </ScrollReveal>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+export default function StudentDashboardPage() {
+  return (
+    <Suspense fallback={<CardSkeletonList count={4} />}>
+      <StudentDashboardContent />
+    </Suspense>
   );
 }
