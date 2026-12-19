@@ -53,7 +53,7 @@ export function ProfileForm({ user, portalRole }: ProfileFormProps) {
         register_no: registerNo.trim() || null,
         roll_no: rollNo.trim() || null,
         date_of_birth: dateOfBirth || null,
-        semester: semester ? Number(semester) : null,
+        semester: portalRole === 'STUDENT' ? (semester ? Number(semester) : null) : null,
         department: department.trim() || null,
         section: section.trim() || null,
         phone: phone.trim() || null,
@@ -174,24 +174,26 @@ export function ProfileForm({ user, portalRole }: ProfileFormProps) {
             />
           </div>
 
-          <div>
-            <label htmlFor="prof-sem" className="block text-sm font-medium text-fg">
-              {portalRole === 'STUDENT' ? 'Semester' : 'Handling / Advisory semester'}
-            </label>
-            <select
-              id="prof-sem"
-              value={semester}
-              onChange={(e) => setSemester(e.target.value)}
-              className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
-            >
-              <option value="">Not specified</option>
-              {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-                <option key={sem} value={String(sem)}>
-                  Semester {sem}
-                </option>
-              ))}
-            </select>
-          </div>
+          {portalRole === 'STUDENT' && (
+            <div>
+              <label htmlFor="prof-sem" className="block text-sm font-medium text-fg">
+                Semester
+              </label>
+              <select
+                id="prof-sem"
+                value={semester}
+                onChange={(e) => setSemester(e.target.value)}
+                className="mt-1.5 w-full rounded-md border border-border bg-bg px-3 py-2 text-sm text-fg"
+              >
+                <option value="">Not specified</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
+                  <option key={sem} value={String(sem)}>
+                    Semester {sem}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           <div>
             <label htmlFor="prof-sec" className="block text-sm font-medium text-fg">

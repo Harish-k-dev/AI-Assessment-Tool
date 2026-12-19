@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api } from '@/api';
+import { api, API_BASE } from '@/api';
 import type { SubjectOut } from '@/lib/types';
 import type { AssignmentStatus } from '@/status';
 
@@ -72,12 +72,14 @@ export interface CriterionScoreOut {
 export interface FacultySubmissionDetailOut {
   id: string;
   assignment_id: string;
-  student_id: string;
+  student_id: string | null;
+  group_id?: string | null;
   attempt_no: number;
   status: string;
   submitted_at: string;
   is_late: boolean;
   hours_late: string;
+  file_path: string | null;
   extracted_text: string | null;
   extraction_quality: string | null;
   evaluation: {
@@ -204,6 +206,10 @@ export function useAssignmentSubmissions(id: string) {
       return list?.some((s) => s.status === 'EVALUATING') ? 3000 : false;
     },
   });
+}
+
+export function submissionFileUrl(sid: string): string {
+  return `${API_BASE}/submissions/${sid}/file`;
 }
 
 export function useSubmissionDetail(sid: string) {

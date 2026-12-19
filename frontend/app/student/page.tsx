@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
 import {
@@ -10,9 +9,6 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
-  GraduationCap,
-  Pause,
-  Play,
 } from 'lucide-react';
 import { api } from '@/api';
 import { ScrollReveal } from '@/components/animations/ScrollReveal';
@@ -33,7 +29,6 @@ interface TaggedAssignment {
 
 export default function StudentDashboardPage() {
   const { data: me } = useMe();
-  const [typingPaused, setTypingPaused] = useState(false);
 
   const {
     data: subjects = [],
@@ -122,11 +117,6 @@ export default function StudentDashboardPage() {
 
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3.5 max-w-3xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-[13px] font-semibold text-accent-fg shadow-sm">
-              <GraduationCap className="h-4 w-4" aria-hidden="true" />
-              <span>Student workspace</span>
-            </div>
-
             <h1
               id="welcome-heading"
               className="font-heading text-[clamp(2rem,3.5vw,3rem)] font-semibold leading-[1.12] tracking-tight text-secondary"
@@ -155,22 +145,8 @@ export default function StudentDashboardPage() {
                   showCursor={true}
                   startOnVisible={true}
                   loop={true}
-                  paused={typingPaused}
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setTypingPaused((prev) => !prev)}
-                aria-label={typingPaused ? 'Resume text animation' : 'Pause text animation'}
-                title={typingPaused ? 'Resume animation' : 'Pause animation'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-bg text-muted-fg hover:text-fg transition-colors"
-              >
-                {typingPaused ? (
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
             </div>
 
             <p className="text-base sm:text-[17px] leading-relaxed text-muted-fg max-w-2xl">

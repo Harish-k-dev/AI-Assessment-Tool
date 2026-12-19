@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -347,4 +348,7 @@ def download_submission_file(
     elif role == "FACULTY":
         _check_faculty_assignment(db, sub.assignment_id, user)
 
-    return FileResponse(path=storage.open_path(sub.file_path))
+    file_path = storage.open_path(sub.file_path)
+    if not Path(file_path).is_file():
+        raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "File not found on disk."}})
+    return FileResponse(path=file_path)

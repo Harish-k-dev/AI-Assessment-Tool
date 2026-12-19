@@ -142,11 +142,10 @@ export default function EvaluationDashboardPage({
                     {formatMarks(sub.final_total)}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/faculty/assignments/${id}/submissions/${sub.id}`}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      Review →
+                    <Link href={`/faculty/assignments/${id}/submissions/${sub.id}`}>
+                      <Button variant="outline" size="sm">
+                        View submission
+                      </Button>
                     </Link>
                   </td>
                 </tr>

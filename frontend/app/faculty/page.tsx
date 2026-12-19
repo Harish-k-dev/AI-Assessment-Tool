@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { FileText, Plus } from 'lucide-react';
 import { ScrollReveal } from '@/components/animations/ScrollReveal';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
@@ -102,34 +102,42 @@ export default function FacultyDashboardPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((asg, idx) => (
             <ScrollReveal key={asg.id} delayMs={idx * 40}>
-              <Link href={`/faculty/assignments/${asg.id}`} className="block h-full">
-                <SpotlightCard className="p-5 flex flex-col justify-between gap-4 h-full hover:border-primary/50 transition-colors">
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <span className="text-xs font-medium text-muted-fg">
-                        {humanizeAssignmentType(asg.type)} • Max {formatMarks(asg.max_marks)} marks
-                      </span>
-                      <StatusBadge status={asg.status} />
-                    </div>
-                    <h2 className="mt-1.5 font-heading text-base font-semibold text-fg">
+              <SpotlightCard className="p-5 flex flex-col justify-between gap-4 h-full hover:border-primary/50 transition-colors">
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="text-xs font-medium text-muted-fg">
+                      {humanizeAssignmentType(asg.type)} • Max {formatMarks(asg.max_marks)} marks
+                    </span>
+                    <StatusBadge status={asg.status} />
+                  </div>
+                  <Link href={`/faculty/assignments/${asg.id}`} className="block mt-1.5 group">
+                    <h2 className="font-heading text-base font-semibold text-fg group-hover:text-primary transition-colors">
                       {asg.title}
                     </h2>
-                    <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-fg">
-                      {asg.deadline &&
-                        asg.status !== 'EVALUATING' &&
-                        asg.status !== 'MARKS_RELEASED' && <DeadlineChip iso={asg.deadline} />}
-                      <span>{asg.is_group ? 'Group' : 'Individual'}</span>
-                    </div>
+                  </Link>
+                  <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-fg">
+                    {asg.deadline &&
+                      asg.status !== 'EVALUATING' &&
+                      asg.status !== 'MARKS_RELEASED' && <DeadlineChip iso={asg.deadline} />}
+                    <span>{asg.is_group ? 'Group' : 'Individual'}</span>
                   </div>
+                </div>
 
-                  <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
-                    <span className="text-xs text-muted-fg">
-                      {asg.status === 'MARKS_RELEASED' ? 'Results released' : 'Open workspace'}
-                    </span>
-                    <span className="font-medium text-primary">Open →</span>
-                  </div>
-                </SpotlightCard>
-              </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-sm">
+                  <Link href={`/faculty/assignments/${asg.id}/evaluation`}>
+                    <Button type="button" variant="outline" size="sm">
+                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                      View submissions
+                    </Button>
+                  </Link>
+                  <Link
+                    href={`/faculty/assignments/${asg.id}`}
+                    className="text-xs font-medium text-primary hover:underline"
+                  >
+                    Open details →
+                  </Link>
+                </div>
+              </SpotlightCard>
             </ScrollReveal>
           ))}
         </div>

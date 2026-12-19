@@ -2,14 +2,19 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Edit, Play, Send, UploadCloud } from 'lucide-react';
+import { Edit, Eye, Play, Send, UploadCloud } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatDateTime, formatMarks, humanizeAssignmentType } from '@/format';
-import { useFacultyAssignment, usePublishAssignment } from '@/lib/queries/faculty';
+import {
+  useAssignmentSubmissions,
+  useFacultyAssignment,
+  usePublishAssignment,
+} from '@/lib/queries/faculty';
+import type { SubmissionStatus } from '@/status';
 
 export default function AssignmentOverviewPage({
   params,
@@ -18,6 +23,7 @@ export default function AssignmentOverviewPage({
 }) {
   const { id } = use(params);
   const { data: assignment, isLoading, isError, error, refetch } = useFacultyAssignment(id);
+  const { data: submissions = [], isLoading: subsLoading } = useAssignmentSubmissions(id);
   const publishMutation = usePublishAssignment(id);
   const [publishError, setPublishError] = useState<string | null>(null);
 
@@ -84,6 +90,12 @@ export default function AssignmentOverviewPage({
           </Link>
           <Link href={`/faculty/assignments/${assignment.id}/evaluation`}>
             <Button variant={assignment.status === 'SAVED' ? 'outline' : 'primary'}>
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              View submissions ({submissions.length})
+            </Button>
+          </Link>
+          <Link href={`/faculty/assignments/${assignment.id}/evaluation`}>
+            <Button variant="outline">
               <Play className="h-4 w-4" aria-hidden="true" />
               Evaluation
             </Button>
@@ -152,6 +164,71 @@ export default function AssignmentOverviewPage({
           )}
         </section>
       </div>
+
+      <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-heading text-base font-semibold text-fg">Student submissions</h2>
+            <p className="text-xs text-muted-fg tabular-nums">
+              {subsLoading ? 'Loading submissions...' : `${submissions.length} submitted`}
+            </p>
+          </div>
+          <Link href={`/faculty/assignments/${assignment.id}/evaluation`}>
+            <Button variant="outline" size="sm">
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              Open evaluation view
+            </Button>
+          </Link>
+        </div>
+
+        {!subsLoading && submissions.length === 0 ? (
+          <p className="text-sm text-muted-fg">No student submissions received yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border text-xs text-muted-fg">
+                <tr>
+                  <th className="py-2 pr-4 font-medium">Student</th>
+                  <th className="py-2 pr-4 font-medium">Submitted</th>
+                  <th className="py-2 pr-4 font-medium">Status</th>
+                  <th className="py-2 pr-4 font-medium">Final marks</th>
+                  <th className="py-2 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {submissions.map((sub) => (
+                  <tr key={sub.id}>
+                    <td className="py-2.5 pr-4">
+                      <span className="font-medium text-fg">
+                        {sub.student_name ?? (sub.student_id ? sub.student_id.slice(0, 8) : 'Group submission')}
+                      </span>
+                      {sub.register_no && (
+                        <span className="ml-2 text-xs text-muted-fg">{sub.register_no}</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-xs text-muted-fg tabular-nums">
+                      {formatDateTime(sub.submitted_at)}
+                    </td>
+                    <td className="py-2.5 pr-4">
+                      <StatusBadge kind="submission" status={sub.status as SubmissionStatus} />
+                    </td>
+                    <td className="py-2.5 pr-4 font-medium text-fg tabular-nums">
+                      {formatMarks(sub.final_total)}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <Link href={`/faculty/assignments/${assignment.id}/submissions/${sub.id}`}>
+                        <Button variant="outline" size="sm">
+                          View submission
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
