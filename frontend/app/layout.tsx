@@ -18,6 +18,11 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'TCE AI Assessment Tool',
   description: 'AI-assisted assignment evaluation platform for Thiagarajar College of Engineering',
+  icons: {
+    icon: '/favicon.png',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
 };
 
 export default function RootLayout({

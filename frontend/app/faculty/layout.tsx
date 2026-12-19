@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { GraduationCap, LogOut } from 'lucide-react';
-import { api } from '@/api';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
+import { PortalNavbar, type PortalNavItem } from '@/components/layout/PortalNavbar';
 import { useMe } from '@/lib/queries/auth';
 import type { UserRole } from '@/lib/types';
 
@@ -43,64 +41,31 @@ export default function FacultyLayout({ children }: { children: React.ReactNode 
     );
   }
 
-  async function handleLogout() {
-    await api.post('/auth/logout').catch(() => {});
-    router.replace('/login');
-  }
+  const navItems: PortalNavItem[] = [
+    {
+      label: 'Assignments',
+      href: '/faculty',
+      active:
+        pathname === '/faculty' ||
+        (pathname.startsWith('/faculty/assignments/') &&
+          pathname !== '/faculty/assignments/new'),
+    },
+    {
+      label: 'Create assignment',
+      href: '/faculty/assignments/new',
+      active: pathname === '/faculty/assignments/new',
+    },
+  ];
 
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-surface">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
-            <Link href="/faculty" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-fg">
-                <GraduationCap className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <span className="font-heading text-sm font-semibold text-fg">
-                TCE Faculty
-              </span>
-            </Link>
-            <nav aria-label="Faculty navigation" className="hidden sm:flex items-center gap-4 text-sm">
-              <Link
-                href="/faculty"
-                className={
-                  pathname === '/faculty'
-                    ? 'font-medium text-primary'
-                    : 'text-muted-fg hover:text-fg'
-                }
-              >
-                Assignments
-              </Link>
-              <Link
-                href="/faculty/assignments/new"
-                className={
-                  pathname === '/faculty/assignments/new'
-                    ? 'font-medium text-primary'
-                    : 'text-muted-fg hover:text-fg'
-                }
-              >
-                Create assignment
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:block text-right leading-tight">
-              <span className="block text-xs font-medium text-fg">{user.name}</span>
-              <span className="block text-[11px] text-muted-fg">{user.email}</span>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              aria-label="Sign out"
-              className="rounded-md p-2 text-muted-fg hover:bg-bg hover:text-fg"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </header>
+      <PortalNavbar
+        portalLabel="Faculty Portal"
+        homeHref="/faculty"
+        navItems={navItems}
+        navAriaLabel="Faculty navigation"
+        user={user}
+      />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8 animate-fade-up">
         {children}
       </main>
