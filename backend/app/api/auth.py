@@ -41,7 +41,7 @@ def auth_google(
             detail={
                 "error": {
                     "code": "DOMAIN_NOT_ALLOWED",
-                    "message": "Only @tce.edu accounts may sign in.",
+                    "message": "Only @tce.edu (faculty/admin) and @student.tce.edu (student) accounts may sign in.",
                 }
             },
         )
@@ -54,6 +54,16 @@ def auth_google(
                 "error": {
                     "code": "USER_NOT_PROVISIONED",
                     "message": "Account not found or inactive. Contact admin.",
+                }
+            },
+        )
+    if not email_allowed(email, user.role):
+        raise HTTPException(
+            403,
+            detail={
+                "error": {
+                    "code": "DOMAIN_NOT_ALLOWED",
+                    "message": "Students must sign in with @student.tce.edu and faculty with @tce.edu.",
                 }
             },
         )
@@ -80,7 +90,7 @@ def auth_login(
             detail={
                 "error": {
                     "code": "DOMAIN_NOT_ALLOWED",
-                    "message": "Only @tce.edu accounts may sign in.",
+                    "message": "Only @tce.edu (faculty/admin) and @student.tce.edu (student) accounts may sign in.",
                 }
             },
         )
@@ -93,6 +103,16 @@ def auth_login(
                 "error": {
                     "code": "INVALID_CREDENTIALS",
                     "message": "Invalid email or password.",
+                }
+            },
+        )
+    if not email_allowed(email, user.role):
+        raise HTTPException(
+            403,
+            detail={
+                "error": {
+                    "code": "DOMAIN_NOT_ALLOWED",
+                    "message": "Students must sign in with @student.tce.edu and faculty with @tce.edu.",
                 }
             },
         )

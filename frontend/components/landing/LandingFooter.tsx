@@ -43,7 +43,7 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-primary-fg/80">
-          <span>Access restricted to verified @tce.edu institutional accounts.</span>
+          <span>Access restricted to verified @tce.edu and @student.tce.edu accounts.</span>
           <a href="mailto:admin@tce.edu" className="hover:text-accent">
             Support desk: admin@tce.edu
           </a>

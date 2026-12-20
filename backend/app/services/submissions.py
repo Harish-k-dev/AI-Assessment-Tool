@@ -20,6 +20,7 @@ from app.db.models import (
     SubmissionStatus,
     User,
 )
+from app.security import email_allowed
 from app.services import penalty
 from app.services.audit import write_audit
 from app.services.permissions import enrolled_in, owns_group
@@ -247,7 +248,7 @@ def add_group_member(db: Session, actor_id: uuid.UUID, group_id: uuid.UUID, emai
             raise HTTPException(409, detail={"error": {"code": "GROUP_FULL", "message": "Group has reached maximum size."}})
 
     target_user = db.query(User).filter(User.email == email.strip().lower(), User.is_active.is_(True)).first()
-    if not target_user:
+    if not target_user or not email_allowed(target_user.email, target_user.role):
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "Student not found."}})
     if assignment and not enrolled_in(db, target_user.id, assignment.subject_id):
         raise HTTPException(400, detail={"error": {"code": "NOT_ENROLLED", "message": "Student is not enrolled in this subject."}})

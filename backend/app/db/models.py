@@ -82,7 +82,12 @@ class TimestampMixin:
 
 class User(TimestampMixin, Base):
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("email LIKE '%@tce.edu'", name="users_email_tce_check"),)
+    __table_args__ = (
+        CheckConstraint(
+            "email LIKE '%@tce.edu' OR email LIKE '%@student.tce.edu'",
+            name="users_email_tce_check",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")

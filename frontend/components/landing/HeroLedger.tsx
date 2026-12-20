@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
 const INSTITUTIONAL_PILLARS = [
-  'Restricted to @tce.edu institutional accounts',
+  'Faculty @tce.edu & Student @student.tce.edu access',
   'Faculty retain final authority on every score',
   'Marks hidden from students until explicit release',
   'Complete audit log on all edits and transitions',

@@ -23,9 +23,21 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def email_allowed(email: str) -> bool:
-    domain = get_settings().allowed_email_domain.lower()
-    return email.lower().endswith("@" + domain)
+def email_allowed(email: str, role: object | None = None) -> bool:
+    settings = get_settings()
+    normalized = email.strip().lower()
+    faculty_domain = "@" + settings.allowed_email_domain.lower()
+    student_domain = "@" + settings.allowed_student_email_domain.lower()
+
+    if role is not None:
+        role_value = role.value if hasattr(role, "value") else str(role)
+        role_upper = str(role_value).upper()
+        if role_upper == "STUDENT":
+            return normalized.endswith(student_domain)
+        if role_upper in {"FACULTY", "ADMIN"}:
+            return normalized.endswith(faculty_domain)
+
+    return normalized.endswith(faculty_domain) or normalized.endswith(student_domain)
 
 
 def current_user(request: Request) -> dict:

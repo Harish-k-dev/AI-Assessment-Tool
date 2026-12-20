@@ -136,9 +136,9 @@ This document is the single integration reference for building the Next.js (`15.
 
 ## 5. Seeded Local Data (`python -m app.seed`)
 
-- **Admin:** `admin@tce.edu`
-- **Faculty:** `faculty1@tce.edu` (`22CS410` — Design and Analysis of Algorithms), `faculty2@tce.edu` (`22CS420` — Operating Systems)
-- **Students:** `student1@tce.edu` through `student5@tce.edu` (enrolled in both subjects)
+- **Admin:** `admin@tce.edu` (password: `testuser`)
+- **Faculty:** `faculty@tce.edu`, `faculty1@tce.edu` (`22CS410`), `faculty2@tce.edu` (`22CS420`) (password: `testuser`)
+- **Students:** `student@student.tce.edu`, `student1@student.tce.edu` through `student5@student.tce.edu` (password: `testuser`, enrolled in both subjects)
 - **Sample Assignment:** `"Case Study: Sorting Algorithms"` (Published, `25.00` marks, 3 rubric criteria)
 
 ---

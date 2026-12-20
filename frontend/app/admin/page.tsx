@@ -47,8 +47,12 @@ export default function AdminUsersPage() {
     e.preventDefault();
     setMsg(null);
     const normalized = email.trim().toLowerCase();
-    if (!normalized.endsWith('@tce.edu') && !normalized.endsWith('@student.tce.edu')) {
-      setMsg('Email must end with @tce.edu.');
+    if (role === 'STUDENT' && !normalized.endsWith('@student.tce.edu')) {
+      setMsg('Student email must end with @student.tce.edu.');
+      return;
+    }
+    if (role !== 'STUDENT' && !normalized.endsWith('@tce.edu')) {
+      setMsg('Faculty and admin emails must end with @tce.edu.');
       return;
     }
     createUser.mutate(
@@ -124,7 +128,7 @@ export default function AdminUsersPage() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@tce.edu"
+            placeholder={role === 'STUDENT' ? 'name@student.tce.edu' : 'name@tce.edu'}
             className="h-10 w-full rounded-md border border-muted-fg/40 bg-bg px-3 text-sm text-fg"
           />
         </div>

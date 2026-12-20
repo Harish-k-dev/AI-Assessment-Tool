@@ -42,7 +42,7 @@ const COMPARISON_ROWS: ComparisonRow[] = [
     dimension: 'Institutional access & audit trail',
     manual: 'Scattered email or local folders',
     genericAi: 'Public accounts, no audit log',
-    platform: 'Restricted to @tce.edu users with full audit history',
+    platform: 'Restricted to @tce.edu & @student.tce.edu with audit history',
   },
 ];
 

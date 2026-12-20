@@ -16,7 +16,10 @@ export const addGroupMemberSchema = z.object({
     .trim()
     .toLowerCase()
     .email('Enter a valid email address.')
-    .refine((val) => val.endsWith('@tce.edu'), 'Email must end with @tce.edu.'),
+    .refine(
+      (val) => val.endsWith('@student.tce.edu'),
+      'Student email must end with @student.tce.edu.'
+    ),
 });
 
 export type AddGroupMemberFormValues = z.infer<typeof addGroupMemberSchema>;

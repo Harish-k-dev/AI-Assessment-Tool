@@ -12,7 +12,7 @@ CREATE TYPE eval_status       AS ENUM ('QUEUED', 'RUNNING', 'DONE', 'FAILED');
 
 CREATE TABLE users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email text UNIQUE NOT NULL CHECK (email LIKE '%@tce.edu'),
+  email text UNIQUE NOT NULL CHECK (email LIKE '%@tce.edu' OR email LIKE '%@student.tce.edu'),
   name text NOT NULL,
   role user_role NOT NULL,
   register_no text,

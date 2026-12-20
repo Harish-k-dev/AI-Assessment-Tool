@@ -6,7 +6,7 @@ import { ChevronDown, FileCheck2, HelpCircle, Mail, ShieldAlert } from 'lucide-r
 const FAQS = [
   {
     q: 'Who can sign in to the platform?',
-    a: 'Only active @tce.edu institutional accounts provisioned by the TCE administrator can sign in. Course visibility is scoped strictly to assigned faculty and enrolled students.',
+    a: 'Only active @tce.edu (faculty/admin) and @student.tce.edu (student) accounts provisioned by the TCE administrator can sign in. Course visibility is scoped strictly to assigned faculty and enrolled students.',
   },
   {
     q: 'Can students see AI marks or draft evaluations before release?',

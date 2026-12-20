@@ -20,8 +20,8 @@ export default function AccessDeniedPage() {
           </div>
           <h1 className="font-heading text-2xl font-semibold text-secondary">Access denied</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-fg">
-            Your account can&apos;t use this platform. Only @tce.edu accounts added by the
-            administrator can sign in.
+            Your account can&apos;t use this platform. Only @tce.edu (faculty/admin) and
+            @student.tce.edu (student) accounts added by the administrator can sign in.
           </p>
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <Link

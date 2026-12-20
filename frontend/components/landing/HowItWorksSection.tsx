@@ -30,14 +30,14 @@ const ROLE_STEPS: Record<RoleTab, { title: string; detail: string }[]> = {
   ],
   student: [
     {
-      title: 'Sign in with @tce.edu',
+      title: 'Sign in with @student.tce.edu',
       detail:
         'Access your student workspace to view active assignments, upcoming deadlines, and enrolled courses in one place.',
     },
     {
       title: 'Form teams if required',
       detail:
-        'For group assignments, create a team and add enrolled classmates by TCE email before the deadline locks membership.',
+        'For group assignments, create a team and add enrolled classmates by @student.tce.edu email before the deadline locks membership.',
     },
     {
       title: 'Submit & resubmit',
@@ -54,7 +54,7 @@ const ROLE_STEPS: Record<RoleTab, { title: string; detail: string }[]> = {
     {
       title: 'Provision TCE users',
       detail:
-        'Add students, faculty, and administrators individually or import cohorts in bulk via CSV with @tce.edu validation.',
+        'Add students (@student.tce.edu), faculty (@tce.edu), and administrators individually or import cohorts via CSV.',
     },
     {
       title: 'Create courses & mappings',

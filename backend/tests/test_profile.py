@@ -14,7 +14,7 @@ from app.security import current_user
 def _make_user(role: UserRole = UserRole.STUDENT):
     return SimpleNamespace(
         id=uuid.uuid4(),
-        email="student@tce.edu" if role == UserRole.STUDENT else "faculty@tce.edu",
+        email="student@student.tce.edu" if role == UserRole.STUDENT else "faculty@tce.edu",
         name="Original Name",
         role=role,
         register_no="22CS001",

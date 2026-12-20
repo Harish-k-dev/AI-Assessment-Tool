@@ -13,8 +13,8 @@ Base path: `/api/v1`. Format: JSON unless stated. Auth: session cookie or bearer
 
 | Method | Path | Role | Description |
 |---|---|---|---|
-| POST | /auth/google | Public | Exchange Google ID token. Reject if the email does not end in `@tce.edu` or is not in `users`. Returns session. |
-| POST | /auth/login | Public | Sign in with `@tce.edu` email and password. Returns session. |
+| POST | /auth/google | Public | Exchange Google ID token. Reject if the email does not match role domain (`@tce.edu` for faculty/admin, `@student.tce.edu` for student) or is not in `users`. Returns session. |
+| POST | /auth/login | Public | Sign in with `@tce.edu` (faculty/admin) or `@student.tce.edu` (student) email and password. Returns session. |
 | POST | /auth/logout | Any | End session |
 | GET | /me | Any | Current user and profile |
 | PATCH | /me | Any | Update own profile fields (`name`, `register_no`, `roll_no`, `date_of_birth`, `semester`, `department`, `section`, `phone`, `designation`). Writes `audit_log`. |
@@ -89,7 +89,7 @@ Example create request:
 | POST | /assignments/{id}/submissions | Multipart file upload | Types: PDF, DOCX. Max 20 MB. Sets `is_late` and `hours_late`. |
 | GET | /assignments/{id}/my-submissions | Attempt history | |
 | POST | /assignments/{id}/groups | Create group | Group assignments only |
-| POST | /groups/{id}/members | Add member by email | Member must be enrolled and not in another group for this assignment |
+| POST | /groups/{id}/members | Add member by email (`@student.tce.edu`) | Member must be enrolled and not in another group for this assignment |
 | DELETE | /groups/{id}/members/{student_id} | Leave or remove | Before the deadline only |
 | GET | /me/assignments/{id}/result | Total, criterion marks, penalty row, reasons | **403 until `released_at` is set** |
 

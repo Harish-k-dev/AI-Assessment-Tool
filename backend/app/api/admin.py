@@ -62,10 +62,15 @@ def create_user(
     db: Session = Depends(get_db),
 ):
     email = body.email.strip().lower()
-    if not email_allowed(email):
+    if not email_allowed(email, body.role):
+        msg = (
+            "Student email must end with @student.tce.edu."
+            if body.role == UserRole.STUDENT
+            else "Faculty and admin emails must end with @tce.edu."
+        )
         raise HTTPException(
             400,
-            detail={"error": {"code": "INVALID_EMAIL", "message": "Email must end with @tce.edu."}},
+            detail={"error": {"code": "INVALID_EMAIL", "message": msg}},
         )
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(
@@ -97,8 +102,17 @@ def update_user(
     if not user:
         raise HTTPException(404, detail={"error": {"code": "NOT_FOUND", "message": "User not found."}})
 
+    updates = body.model_dump(exclude_unset=True)
+    if "role" in updates and not email_allowed(user.email, updates["role"]):
+        msg = (
+            "Student email must end with @student.tce.edu."
+            if updates["role"] == UserRole.STUDENT
+            else "Faculty and admin emails must end with @tce.edu."
+        )
+        raise HTTPException(400, detail={"error": {"code": "INVALID_EMAIL", "message": msg}})
+
     before = {"name": user.name, "role": user.role.value, "is_active": user.is_active}
-    for field, value in body.model_dump(exclude_unset=True).items():
+    for field, value in updates.items():
         setattr(user, field, value)
     db.flush()
     write_audit(
@@ -128,7 +142,12 @@ def bulk_create_users(
         name = (row.get("name") or "").strip()
         role_str = (row.get("role") or "").strip().upper()
         reg_no = (row.get("register_no") or "").strip() or None
-        if not email or not name or not email_allowed(email) or role_str not in UserRole.__members__:
+        if (
+            not email
+            or not name
+            or role_str not in UserRole.__members__
+            or not email_allowed(email, role_str)
+        ):
             skipped += 1
             continue
         if db.query(User).filter(User.email == email).first():

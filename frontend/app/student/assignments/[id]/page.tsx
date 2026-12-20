@@ -190,8 +190,8 @@ export default function StudentAssignmentDetailPage() {
                   Google Form assessment
                 </h2>
                 <p className="text-base sm:text-[17px] text-muted-fg leading-relaxed">
-                  Complete this assessment in Google Forms using your @tce.edu account. File upload
-                  is not required here.
+                  Complete this assessment in Google Forms using your @student.tce.edu account. File
+                  upload is not required here.
                 </p>
               </SpotlightCard>
             ) : (

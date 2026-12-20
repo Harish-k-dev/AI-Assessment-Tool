@@ -177,8 +177,8 @@ export function GroupManager({
               Create a group
             </h2>
             <p className="mt-1.5 text-sm sm:text-base text-muted-fg leading-relaxed">
-              Create a new group for this assignment, or ask a classmate to add your @tce.edu email
-              to their group.
+              Create a new group for this assignment, or ask a classmate to add your
+              @student.tce.edu email to their group.
               {maxGroupSize ? ` Maximum ${maxGroupSize} members per group.` : ''}
             </p>
           </div>
@@ -366,7 +366,7 @@ export function GroupManager({
 
             <div>
               <label htmlFor="member-email" className="block text-[15px] font-medium text-fg mb-2">
-                Classmate @tce.edu email
+                Classmate @student.tce.edu email
               </label>
               <input
                 id="member-email"
@@ -374,7 +374,7 @@ export function GroupManager({
                 disabled={locked}
                 aria-describedby={memberForm.formState.errors.email ? 'member-email-err' : undefined}
                 {...memberForm.register('email')}
-                placeholder="student2@tce.edu"
+                placeholder="student2@student.tce.edu"
                 className="w-full rounded-lg border border-border bg-bg px-4 py-2.5 text-base text-fg placeholder:text-muted-fg focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-60"
               />
               <FieldError

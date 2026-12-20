@@ -37,7 +37,7 @@ Database: PostgreSQL 16. All ids are UUIDs. All tables carry `created_at` and `u
 ```sql
 CREATE TABLE users (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email text UNIQUE NOT NULL CHECK (email LIKE '%@tce.edu'),
+  email text UNIQUE NOT NULL CHECK (email LIKE '%@tce.edu' OR email LIKE '%@student.tce.edu'),
   name text NOT NULL,
   role user_role NOT NULL,
   register_no text,

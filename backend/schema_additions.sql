@@ -42,3 +42,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS department text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS section text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS phone text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS designation text;
+
+-- 7. Allow @student.tce.edu alongside @tce.edu in users email constraint.
+ALTER TABLE users DROP CONSTRAINT IF EXISTS users_email_tce_check;
+ALTER TABLE users ADD CONSTRAINT users_email_tce_check
+  CHECK (email LIKE '%@tce.edu' OR email LIKE '%@student.tce.edu');

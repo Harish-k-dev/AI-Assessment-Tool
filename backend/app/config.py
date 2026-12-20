@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     allowed_email_domain: str = "tce.edu"
+    allowed_student_email_domain: str = "student.tce.edu"
     ai_provider: str = "gemini"
     ai_api_key: str = ""
     ai_model: str = "gemini-2.5-flash"

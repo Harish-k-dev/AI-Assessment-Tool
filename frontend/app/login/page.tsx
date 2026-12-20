@@ -23,7 +23,7 @@ export default function LoginPage() {
 
     const normalizedEmail = email.trim().toLowerCase();
     if (!normalizedEmail.endsWith('@tce.edu') && !normalizedEmail.endsWith('@student.tce.edu')) {
-      setError('Only @tce.edu accounts are permitted to sign in.');
+      setError('Use your @tce.edu (faculty) or @student.tce.edu (student) email.');
       return;
     }
 
@@ -110,7 +110,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@tce.edu"
+                  placeholder="College mail ID"
                   className="w-full rounded-md border border-border bg-bg pl-10 pr-3 py-2.5 text-sm text-fg placeholder:text-muted-fg focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
@@ -133,7 +133,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   onKeyUp={(e) => setCapsLock(e.getModifierState('CapsLock'))}
-                  placeholder="Enter your password"
+                  placeholder="Password"
                   className="w-full rounded-md border border-border bg-bg pl-10 pr-10 py-2.5 text-sm text-fg placeholder:text-muted-fg focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <button

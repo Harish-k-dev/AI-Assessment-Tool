@@ -32,7 +32,12 @@ def test_released_submission_cannot_be_re_evaluated():
 
 
 def test_email_domain_enforcement():
-    assert email_allowed("student@tce.edu") is True
+    assert email_allowed("faculty@tce.edu") is True
+    assert email_allowed("student@student.tce.edu") is True
+    assert email_allowed("faculty@tce.edu", "FACULTY") is True
+    assert email_allowed("student@student.tce.edu", "STUDENT") is True
+    assert email_allowed("student@tce.edu", "STUDENT") is False
+    assert email_allowed("faculty@student.tce.edu", "FACULTY") is False
     assert email_allowed("student@gmail.com") is False
 
 
