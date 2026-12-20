@@ -53,7 +53,7 @@ export default function LoginPage() {
       <div aria-hidden="true" className="absolute inset-0 bg-primary/35 backdrop-blur-[2px]" />
 
       <main className="relative z-10 w-full max-w-md">
-        <div className="rounded-2xl border border-border border-t-4 border-t-primary bg-surface/95 backdrop-blur-md p-7 sm:p-9 shadow-lg space-y-6">
+        <div className="rounded-xl border border-border bg-surface p-7 sm:p-8 shadow-md space-y-6">
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"

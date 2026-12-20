@@ -1,4 +1,3 @@
-import { Clock } from 'lucide-react';
 import { formatDateTime, timeLeft } from '@/format';
 import { cn } from '@/lib/utils';
 
@@ -10,37 +9,34 @@ interface DeadlineChipProps {
 export function DeadlineChip({ iso, className }: DeadlineChipProps) {
   if (!iso) {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1.5 rounded-full border border-border bg-bg px-3 py-1 text-[13px] font-medium text-muted-fg',
-          className
-        )}
-      >
-        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        <span>No deadline</span>
+      <span className={cn('text-xs text-muted-fg whitespace-nowrap', className)}>
+        No deadline
       </span>
     );
   }
 
   const { late, text, urgent } = timeLeft(iso);
-  const label = late ? `Late by ${text}` : urgent ? `Due soon (${text})` : `Due in ${text}`;
+  const label = late ? `Late by ${text}` : urgent ? `Due in ${text}` : `Due in ${text}`;
 
   const tone = late
-    ? 'bg-danger/10 text-danger border-danger/30'
+    ? 'font-semibold text-danger'
     : urgent
-      ? 'bg-accent text-accent-fg border-accent'
-      : 'bg-bg text-fg border-border';
+      ? 'font-semibold text-warning'
+      : 'text-fg';
 
   return (
     <span
       title={formatDateTime(iso)}
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-medium tabular-nums',
+        'inline-flex items-center gap-1.5 text-xs tabular-nums whitespace-nowrap',
         tone,
         className
       )}
     >
-      <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      {late ? <span aria-hidden="true" className="h-1.5 w-1.5 bg-danger" /> : null}
+      {!late && urgent ? (
+        <span aria-hidden="true" className="h-1.5 w-1.5 rotate-45 bg-warning" />
+      ) : null}
       <span>{label}</span>
     </span>
   );

@@ -4,22 +4,13 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
-import {
-  ArrowDown,
-  ArrowRight,
-  BookOpen,
-  CalendarClock,
-  CheckCircle2,
-  ClipboardList,
-} from 'lucide-react';
 import { api } from '@/api';
-import { ScrollReveal } from '@/components/animations/ScrollReveal';
-import { TextType } from '@/components/animations/TextType';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
-import { AssignmentCard } from '@/components/student/AssignmentCard';
-import { SpotlightCard } from '@/components/student/SpotlightCard';
+import { DeadlineChip } from '@/components/ui/DeadlineChip';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { formatMarks } from '@/format';
 import { useMe } from '@/lib/queries/auth';
 import { useMySubjects } from '@/lib/queries/student';
 import type { StudentAssignmentOut, SubjectOut } from '@/lib/types';
@@ -27,6 +18,91 @@ import type { StudentAssignmentOut, SubjectOut } from '@/lib/types';
 interface TaggedAssignment {
   assignment: StudentAssignmentOut;
   subject: SubjectOut;
+}
+
+function AssignmentTable({
+  items,
+  emptyTitle,
+  emptyDescription,
+  showMarksColumn,
+}: {
+  items: TaggedAssignment[];
+  emptyTitle: string;
+  emptyDescription: string;
+  showMarksColumn?: boolean;
+}) {
+  if (items.length === 0) {
+    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+  }
+
+  return (
+    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <thead>
+          <tr className="border-b border-border bg-bg text-xs font-semibold text-muted-fg">
+            <th scope="col" className="px-4 py-3">Assignment</th>
+            <th scope="col" className="px-4 py-3">Subject</th>
+            <th scope="col" className="px-4 py-3">Deadline</th>
+            <th scope="col" className="px-4 py-3">Status</th>
+            {showMarksColumn ? (
+              <th scope="col" className="px-4 py-3 text-right">Max</th>
+            ) : null}
+            <th scope="col" className="px-4 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {items.map(({ assignment, subject }) => {
+            const isReleased = assignment.status === 'MARKS_RELEASED';
+            return (
+              <tr key={assignment.id} className="hover:bg-bg/60 transition-colors">
+                <td className="px-4 py-3.5 font-medium text-fg">
+                  <Link
+                    href={
+                      isReleased
+                        ? `/student/assignments/${assignment.id}/result`
+                        : `/student/assignments/${assignment.id}`
+                    }
+                    className="hover:text-primary transition-colors"
+                  >
+                    {assignment.title}
+                  </Link>
+                  {assignment.is_group ? (
+                    <span className="ml-2 text-xs font-normal text-muted-fg">Group</span>
+                  ) : null}
+                </td>
+                <td className="px-4 py-3.5 text-muted-fg whitespace-nowrap">
+                  {subject.code}
+                </td>
+                <td className="px-4 py-3.5">
+                  <DeadlineChip iso={assignment.deadline} />
+                </td>
+                <td className="px-4 py-3.5">
+                  <StatusBadge kind="assignment" status={assignment.status} />
+                </td>
+                {showMarksColumn ? (
+                  <td className="px-4 py-3.5 text-right tabular-nums text-fg whitespace-nowrap">
+                    {formatMarks(Number(assignment.max_marks))}
+                  </td>
+                ) : null}
+                <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                  <Link
+                    href={
+                      isReleased
+                        ? `/student/assignments/${assignment.id}/result`
+                        : `/student/assignments/${assignment.id}`
+                    }
+                    className="text-sm font-medium text-primary hover:underline"
+                  >
+                    {isReleased ? 'View result' : 'Open'}
+                  </Link>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 function StudentDashboardContent() {
@@ -93,6 +169,8 @@ function StudentDashboardContent() {
         new Date(b.assignment.deadline ?? 0).getTime()
     );
 
+  const nextDue = dueSoon[0] ?? null;
+
   const activeAssignments = allItems
     .filter(({ assignment }) => assignment.status !== 'MARKS_RELEASED')
     .sort((a, b) => {
@@ -106,283 +184,163 @@ function StudentDashboardContent() {
     ({ assignment }) => assignment.status === 'MARKS_RELEASED'
   );
 
+  const attentionLine =
+    dueSoon.length === 0
+      ? 'No assignments due within 7 days.'
+      : `${dueSoon.length} ${dueSoon.length === 1 ? 'assignment' : 'assignments'} due within 7 days.`;
+
   return (
-    <div className="space-y-12">
-      <section
-        aria-labelledby="welcome-heading"
-        className="relative overflow-hidden rounded-3xl border border-border bg-surface p-7 sm:p-10 shadow-sm"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-primary/[0.06] blur-3xl dark:bg-primary/[0.12]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 right-16 h-64 w-64 rounded-full bg-accent/[0.12] blur-3xl dark:bg-accent/[0.08]"
-        />
-
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-3.5 max-w-3xl">
-            <h1
-              id="welcome-heading"
-              className="font-heading text-[clamp(2rem,3.5vw,3rem)] font-semibold leading-[1.12] tracking-tight text-secondary"
-            >
-              {me?.name ? `Welcome back, ${me.name}` : 'My dashboard'}
-            </h1>
-
-            <div className="flex flex-wrap items-center gap-2.5 min-h-[32px]">
-              <div className="text-lg sm:text-xl font-medium text-primary">
-                <TextType
-                  as="span"
-                  text={[
-                    'Stay ahead of your deadlines.',
-                    'Organize your assignments.',
-                    'Your academic journey starts here.',
-                    'Learn. Submit. Improve.',
-                  ]}
-                  typingSpeed={50}
-                  pauseDuration={2200}
-                  deletingSpeed={30}
-                  deleteMode="backspace"
-                  typeEffect="fade"
-                  mistakes={0}
-                  cursorStyle="bar"
-                  cursorGlide={true}
-                  showCursor={true}
-                  startOnVisible={true}
-                  loop={true}
-                />
-              </div>
-            </div>
-
-            <p className="text-base sm:text-[17px] leading-relaxed text-muted-fg max-w-2xl">
-              View upcoming coursework deadlines, submit reports with confidence, and review your
-              officially released marks and criterion feedback.
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
-            <a
-              href={view === 'completed' ? '#completed-assignments' : '#active-assignments'}
-              className="group inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-primary px-6 text-base font-semibold text-primary-fg shadow-sm hover:bg-primary-hover active:scale-[0.985] transition-all w-full sm:w-auto"
-            >
-              <span>{view === 'completed' ? 'View completed' : 'View assignments'}</span>
-              <ArrowDown
-                className="h-4 w-4 transition-transform duration-150 group-hover:translate-y-0.5"
-                aria-hidden="true"
-              />
-            </a>
-          </div>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
+        <div>
+          <h1 className="font-heading text-2xl font-semibold text-secondary sm:text-[28px]">
+            {me?.name ? `Hello, ${me.name}` : 'Dashboard'}
+          </h1>
+          <p className="mt-1 text-sm text-muted-fg tabular-nums">{attentionLine}</p>
         </div>
-      </section>
+      </header>
 
       {isLoading ? (
         <CardSkeletonList count={4} />
       ) : (
         <>
-          {view === 'all' && (
-            <ScrollReveal>
-              <section id="upcoming-deadlines" aria-labelledby="due-soon-heading" className="space-y-5 scroll-mt-24">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-warning/15 text-warning">
-                      <CalendarClock className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <h2
-                      id="due-soon-heading"
-                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                    >
-                      Upcoming deadlines
-                    </h2>
-                  </div>
-                  {dueSoon.length > 0 ? (
-                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
-                      {dueSoon.length} due within 7 days
+          {view === 'all' && nextDue ? (
+            <section
+              aria-labelledby="next-due-heading"
+              className="rounded-lg border border-border border-l-4 border-l-accent bg-surface px-6 py-5"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-1">
+                  <p id="next-due-heading" className="text-xs font-medium text-muted-fg">
+                    Next due · {nextDue.subject.code}
+                  </p>
+                  <h2 className="font-heading text-lg font-semibold text-fg">
+                    {nextDue.assignment.title}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                    <DeadlineChip iso={nextDue.assignment.deadline} />
+                    <span className="text-xs text-muted-fg tabular-nums">
+                      Max {formatMarks(Number(nextDue.assignment.max_marks))} marks
                     </span>
-                  ) : null}
-                </div>
-
-                {dueSoon.length === 0 ? (
-                  <EmptyState
-                    title="No upcoming deadlines"
-                    description="Assignments due within the next 7 days will appear here automatically."
-                  />
-                ) : (
-                  <div className="space-y-4">
-                    {dueSoon.map(({ assignment, subject }, idx) => (
-                      <AssignmentCard
-                        key={assignment.id}
-                        assignment={assignment}
-                        subjectLabel={`${subject.code} • ${subject.name}`}
-                        index={idx}
-                      />
-                    ))}
                   </div>
-                )}
-              </section>
-            </ScrollReveal>
-          )}
+                </div>
+                <Link
+                  href={`/student/assignments/${nextDue.assignment.id}`}
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover"
+                >
+                  Open assignment
+                </Link>
+              </div>
+            </section>
+          ) : null}
 
           {(view === 'all' || view === 'active') && (
-            <ScrollReveal delayMs={25}>
-              <section id="active-assignments" aria-labelledby="active-assignments-heading" className="space-y-5 scroll-mt-24">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                      <ClipboardList className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <h2
-                      id="active-assignments-heading"
-                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                    >
-                      Active assignments
-                    </h2>
-                  </div>
-                  {activeAssignments.length > 0 ? (
-                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
-                      {activeAssignments.length} active
-                    </span>
-                  ) : null}
-                </div>
-
-                {activeAssignments.length === 0 ? (
-                  <EmptyState
-                    title="No active assignments"
-                    description="Published assignments across your enrolled courses will appear here."
-                  />
-                ) : (
-                  <div className="space-y-4">
-                    {activeAssignments.map(({ assignment, subject }, idx) => (
-                      <AssignmentCard
-                        key={assignment.id}
-                        assignment={assignment}
-                        subjectLabel={`${subject.code} • ${subject.name}`}
-                        index={idx}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </ScrollReveal>
-          )}
-
-          {view === 'all' && (
-            <ScrollReveal delayMs={40}>
-              <section aria-labelledby="subjects-heading" className="space-y-5">
-                <div className="flex items-center gap-3">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <BookOpen className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h2
-                    id="subjects-heading"
-                    className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                  >
-                    My subjects
-                  </h2>
-                </div>
-
-                {subjects.length === 0 ? (
-                  <EmptyState
-                    title="No subjects enrolled"
-                    description="Contact the administrator if your subject enrollments are missing."
-                  />
-                ) : (
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {subjects.map((subject, idx) => {
-                      const list = assignmentQueries[idx]?.data ?? [];
-                      const openCount = list.filter((a) => a.status === 'PUBLISHED').length;
-                      const totalCount = list.length;
-
-                      return (
-                        <Link
-                          key={subject.id}
-                          href={`/student/subjects/${subject.id}`}
-                          className="group block rounded-2xl focus-visible:outline-none"
-                        >
-                          <SpotlightCard
-                            style={{ animationDelay: `${Math.min(idx, 6) * 50}ms` }}
-                            className="animate-fade-up h-full p-6 sm:p-7 flex flex-col justify-between gap-6"
-                          >
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="inline-flex items-center rounded-lg bg-primary/10 px-3 py-1 text-[13px] font-semibold text-primary">
-                                  {subject.code}
-                                </span>
-                                {subject.department ? (
-                                  <span className="text-[13px] font-medium text-muted-fg">
-                                    {subject.department}
-                                  </span>
-                                ) : null}
-                              </div>
-
-                              <h3 className="font-heading text-xl sm:text-[21px] font-semibold leading-snug text-secondary group-hover:text-primary transition-colors break-words">
-                                {subject.name}
-                              </h3>
-
-                              <p className="text-[15px] text-muted-fg tabular-nums">
-                                {openCount} open • {totalCount} total{' '}
-                                {totalCount === 1 ? 'assignment' : 'assignments'}
-                              </p>
-                            </div>
-
-                            <div className="flex items-center justify-between border-t border-border pt-4 text-base font-semibold text-primary">
-                              <span>View subject</span>
-                              <ArrowRight
-                                className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1.5"
-                                aria-hidden="true"
-                              />
-                            </div>
-                          </SpotlightCard>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            </ScrollReveal>
+            <section
+              id="active-assignments"
+              aria-labelledby="active-assignments-heading"
+              className="space-y-3 scroll-mt-24"
+            >
+              <div className="flex items-baseline justify-between gap-4">
+                <h2
+                  id="active-assignments-heading"
+                  className="font-heading text-lg font-semibold text-secondary"
+                >
+                  Active assignments
+                </h2>
+                <span className="text-xs text-muted-fg tabular-nums">
+                  {activeAssignments.length} total
+                </span>
+              </div>
+              <AssignmentTable
+                items={activeAssignments}
+                showMarksColumn
+                emptyTitle="No active assignments"
+                emptyDescription="Published assignments for your enrolled subjects will appear here."
+              />
+            </section>
           )}
 
           {(view === 'all' || view === 'completed') && (
-            <ScrollReveal delayMs={60}>
-              <section id="completed-assignments" aria-labelledby="released-heading" className="space-y-5 scroll-mt-24">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-success/15 text-success">
-                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                    </div>
-                    <h2
-                      id="released-heading"
-                      className="font-heading text-2xl sm:text-[26px] font-semibold text-secondary"
-                    >
-                      Completed assignments
-                    </h2>
-                  </div>
-                  {completedAssignments.length > 0 ? (
-                    <span className="rounded-full border border-border bg-surface px-3.5 py-1 text-[13px] font-semibold text-fg tabular-nums">
-                      {completedAssignments.length} completed
-                    </span>
-                  ) : null}
-                </div>
+            <section
+              id="completed-assignments"
+              aria-labelledby="completed-heading"
+              className="space-y-3 scroll-mt-24"
+            >
+              <div className="flex items-baseline justify-between gap-4">
+                <h2
+                  id="completed-heading"
+                  className="font-heading text-lg font-semibold text-secondary"
+                >
+                  Completed assignments
+                </h2>
+                <span className="text-xs text-muted-fg tabular-nums">
+                  {completedAssignments.length} released
+                </span>
+              </div>
+              <AssignmentTable
+                items={completedAssignments}
+                showMarksColumn
+                emptyTitle="No marks released yet"
+                emptyDescription="Results appear here once faculty release marks for an assignment."
+              />
+            </section>
+          )}
 
-                {completedAssignments.length === 0 ? (
-                  <EmptyState
-                    title="No completed assignments yet"
-                    description="Assignments with officially released marks and feedback will appear here."
-                  />
-                ) : (
-                  <div className="space-y-4">
-                    {completedAssignments.map(({ assignment, subject }, idx) => (
-                      <AssignmentCard
-                        key={assignment.id}
-                        assignment={assignment}
-                        subjectLabel={`${subject.code} • ${subject.name}`}
-                        index={idx}
-                      />
-                    ))}
-                  </div>
-                )}
-              </section>
-            </ScrollReveal>
+          {view === 'all' && (
+            <section aria-labelledby="subjects-heading" className="space-y-3">
+              <h2
+                id="subjects-heading"
+                className="font-heading text-lg font-semibold text-secondary"
+              >
+                Subjects
+              </h2>
+              {subjects.length === 0 ? (
+                <EmptyState
+                  title="No subjects enrolled"
+                  description="Contact admin@tce.edu if your subject enrollments are missing."
+                />
+              ) : (
+                <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+                  <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-border bg-bg text-xs font-semibold text-muted-fg">
+                        <th scope="col" className="px-4 py-3">Code</th>
+                        <th scope="col" className="px-4 py-3">Subject</th>
+                        <th scope="col" className="px-4 py-3 text-right">Open</th>
+                        <th scope="col" className="px-4 py-3 text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {subjects.map((subject, idx) => {
+                        const list = assignmentQueries[idx]?.data ?? [];
+                        const openCount = list.filter((a) => a.status === 'PUBLISHED').length;
+                        return (
+                          <tr key={subject.id} className="hover:bg-bg/60 transition-colors">
+                            <td className="px-4 py-3 font-medium text-secondary whitespace-nowrap">
+                              {subject.code}
+                            </td>
+                            <td className="px-4 py-3 font-medium text-fg">
+                              <Link
+                                href={`/student/subjects/${subject.id}`}
+                                className="hover:text-primary transition-colors"
+                              >
+                                {subject.name}
+                              </Link>
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums text-fg">
+                              {openCount}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums text-muted-fg">
+                              {list.length}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
         </>
       )}

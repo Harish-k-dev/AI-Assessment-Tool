@@ -105,7 +105,7 @@ export function FileDropzone({
             disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
           )}
         >
-          <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl border border-border bg-surface text-primary shadow-sm transition-transform duration-200 group-hover:-translate-y-0.5">
+          <div className="mx-auto mb-3 inline-flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-surface text-primary">
             <UploadCloud className="h-8 w-8" aria-hidden="true" />
           </div>
 
@@ -134,7 +134,7 @@ export function FileDropzone({
           </div>
         </div>
       ) : (
-        <div className="animate-scale-in flex flex-col gap-3 rounded-xl border border-success/40 bg-success/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-lg border border-success/40 bg-success/5 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/15 text-success">
               <FileCheck2 className="h-5 w-5" aria-hidden="true" />

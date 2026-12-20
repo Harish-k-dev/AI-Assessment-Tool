@@ -1,52 +1,75 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { GraduationCap } from 'lucide-react';
+
+const FOOTER_LINKS = [
+  { href: '#features', label: 'Features' },
+  { href: '#how-it-works', label: 'How it works' },
+  { href: '#comparison', label: 'Compare' },
+  { href: '#support', label: 'Support' },
+] as const;
 
 export function LandingFooter() {
   return (
-    <footer className="border-t-2 border-accent bg-primary text-primary-fg">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex flex-col gap-6 border-b border-primary-fg/20 pb-8 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent text-accent-fg">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <p className="font-heading text-sm font-semibold text-primary-fg">
-                TCE AI Assessment Tool
-              </p>
-              <p className="text-xs text-primary-fg/80">
-                Thiagarajar College of Engineering • Madurai
-              </p>
-            </div>
+    <footer className="border-t-2 border-accent bg-surface">
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="grid gap-8 md:grid-cols-3">
+          <div className="space-y-3">
+            <Link href="/" className="inline-block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <Image
+                src="/images/tce-logo.png"
+                alt="Thiagarajar College of Engineering"
+                width={938}
+                height={241}
+                className="h-8 w-auto object-contain rounded-sm bg-surface"
+              />
+            </Link>
+            <p className="text-sm text-muted-fg">
+              Rubric-based assignment evaluation for TCE.
+            </p>
           </div>
 
-          <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <a href="#features" className="text-primary-fg/85 hover:text-accent">
-              Features
-            </a>
-            <a href="#comparison" className="text-primary-fg/85 hover:text-accent">
-              Comparisons
-            </a>
-            <a href="#how-it-works" className="text-primary-fg/85 hover:text-accent">
-              How it works
-            </a>
-            <a href="#support" className="text-primary-fg/85 hover:text-accent">
-              Support
-            </a>
-            <a href="#developed-by" className="text-primary-fg/85 hover:text-accent">
-              Developed by
-            </a>
-            <Link href="/login" className="font-semibold text-accent hover:underline">
-              Sign in
-            </Link>
+          <nav aria-label="Footer navigation" className="space-y-3">
+            <h2 className="font-heading text-sm font-semibold text-fg">Links</h2>
+            <ul className="space-y-2">
+              {FOOTER_LINKS.map((item) => (
+                <li key={item.href}>
+                  <a
+                    href={item.href}
+                    className="text-sm text-muted-fg transition-colors hover:text-fg"
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
           </nav>
+
+          <div className="space-y-3">
+            <h2 className="font-heading text-sm font-semibold text-fg">Contact</h2>
+            <ul className="space-y-2">
+              <li>
+                <a
+                  href="mailto:admin@tce.edu"
+                  className="text-sm text-muted-fg transition-colors hover:text-fg"
+                >
+                  admin@tce.edu
+                </a>
+              </li>
+              <li>
+                <Link
+                  href="/login"
+                  className="text-sm text-muted-fg transition-colors hover:text-fg"
+                >
+                  Sign in
+                </Link>
+              </li>
+            </ul>
+          </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-primary-fg/80">
-          <span>Access restricted to verified @tce.edu and @student.tce.edu accounts.</span>
-          <a href="mailto:admin@tce.edu" className="hover:text-accent">
-            Support desk: admin@tce.edu
-          </a>
+        <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-fg sm:flex-row sm:items-center sm:justify-between">
+          <span>© 2026 Thiagarajar College of Engineering</span>
+          <span>Access limited to @tce.edu and @student.tce.edu accounts.</span>
         </div>
       </div>
     </footer>

@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { Check, Download, ExternalLink, FileText } from 'lucide-react';
+import { AlertTriangle, Check, Download, ExternalLink } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
@@ -44,32 +44,34 @@ export default function SubmissionReviewPage({
   const isPdf = Boolean(sub.file_path?.toLowerCase().endsWith('.pdf'));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
       <nav aria-label="Breadcrumb" className="text-xs text-muted-fg">
         <Link href="/faculty" className="hover:text-fg">
           Assignments
         </Link>
         <span className="mx-2">/</span>
         <Link href={`/faculty/assignments/${id}/evaluation`} className="hover:text-fg">
-          Submissions & evaluation
+          Submissions
         </Link>
         <span className="mx-2">/</span>
-        <span className="text-fg">Submission</span>
+        <span className="text-fg">Review</span>
       </nav>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="font-heading text-2xl font-semibold text-fg">Submission review</h1>
-          <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-fg">
+          <h1 className="font-heading text-2xl font-semibold text-secondary">
+            Submission review
+          </h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-fg">
             <StatusBadge kind="submission" status={sub.status as SubmissionStatus} />
-            <span>Attempt #{sub.attempt_no}</span>
-            <span>Submitted {formatDateTime(sub.submitted_at)}</span>
+            <span className="tabular-nums">Attempt {sub.attempt_no}</span>
+            <span className="tabular-nums">Submitted {formatDateTime(sub.submitted_at)}</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {fileUrl && (
             <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 {isPdf ? (
                   <ExternalLink className="h-4 w-4" aria-hidden="true" />
                 ) : (
@@ -80,6 +82,7 @@ export default function SubmissionReviewPage({
             </a>
           )}
           <Button
+            size="sm"
             disabled={approve.isPending}
             onClick={() =>
               approve.mutate(undefined, {
@@ -89,22 +92,24 @@ export default function SubmissionReviewPage({
             }
           >
             <Check className="h-4 w-4" aria-hidden="true" />
-            Approve submission
+            Approve
           </Button>
         </div>
-      </div>
+      </header>
 
       {msg && (
-        <div className="rounded-md border border-border bg-surface px-4 py-2 text-sm text-fg">
+        <div
+          role="status"
+          className="rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-fg"
+        >
           {msg}
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
         <section className="rounded-lg border border-border bg-surface p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-base font-semibold text-fg flex items-center gap-2">
-              <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
+            <h2 className="font-heading text-base font-semibold text-secondary">
               Submitted document
             </h2>
             {isPdf && fileUrl && (
@@ -112,7 +117,7 @@ export default function SubmissionReviewPage({
                 <button
                   type="button"
                   onClick={() => setViewMode('document')}
-                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
                     viewMode === 'document'
                       ? 'bg-primary text-primary-fg'
                       : 'text-muted-fg hover:text-fg'
@@ -123,7 +128,7 @@ export default function SubmissionReviewPage({
                 <button
                   type="button"
                   onClick={() => setViewMode('text')}
-                  className={`rounded px-2.5 py-1 font-medium transition-colors ${
+                  className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
                     viewMode === 'text'
                       ? 'bg-primary text-primary-fg'
                       : 'text-muted-fg hover:text-fg'
@@ -139,74 +144,110 @@ export default function SubmissionReviewPage({
             <iframe
               src={fileUrl}
               title="Student submitted PDF"
-              className="h-[540px] w-full rounded-md border border-border bg-bg"
+              className="h-[560px] w-full rounded-md border border-border bg-bg"
             />
           ) : (
-            <pre className="whitespace-pre-wrap rounded-md border border-border bg-bg p-4 font-sans text-sm text-fg leading-relaxed max-h-[540px] overflow-y-auto">
+            <pre className="whitespace-pre-wrap rounded-md border border-border bg-bg p-4 font-body text-sm text-fg leading-relaxed max-h-[560px] overflow-y-auto">
               {sub.extracted_text ||
                 (fileUrl
-                  ? 'Extracted text will appear after evaluation runs. Use the Open PDF / Download file button above to inspect the submitted document.'
+                  ? 'Extracted text appears after evaluation runs. Open or download the file above to inspect it.'
                   : 'No submission file available.')}
             </pre>
           )}
         </section>
 
-        <section className="space-y-4">
-          {scores.length === 0 && (
-            <div className="rounded-lg border border-border bg-surface p-5 text-sm text-muted-fg">
-              No evaluation scores yet. Return to the Submissions & evaluation view and click{' '}
-              <strong className="text-fg">Run evaluation</strong> to score this submission.
-            </div>
-          )}
+        <section aria-labelledby="scores-heading" className="rounded-lg border border-border bg-surface overflow-hidden">
+          <div className="border-b border-border bg-bg px-5 py-3">
+            <h2 id="scores-heading" className="font-heading text-sm font-semibold text-secondary">
+              Criterion scores
+            </h2>
+          </div>
 
-          {scores.map((s) => (
-            <div
-              key={s.id}
-              className="rounded-lg border border-border bg-surface p-4 space-y-2"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-medium text-sm text-fg">{s.criterion_name}</h3>
-                <span className="text-xs text-muted-fg tabular-nums">Max {s.max_marks}</span>
-              </div>
-              <p className="text-xs text-muted-fg">{s.reason}</p>
-              <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
-                <span className="text-muted-fg">
-                  AI marks: <strong className="text-fg tabular-nums">{s.ai_marks}</strong>
-                </span>
-                <div className="flex items-center gap-2">
-                  <label htmlFor={`score-${s.id}`} className="font-medium text-fg">
-                    Final
-                  </label>
-                  <input
-                    id={`score-${s.id}`}
-                    type="number"
-                    min={0}
-                    max={Number(s.max_marks)}
-                    defaultValue={Number(s.final_marks)}
-                    onBlur={(e) =>
-                      patchScore.mutate({ scoreId: s.id, final_marks: Number(e.target.value) })
-                    }
-                    className="w-20 rounded-md border border-border bg-bg px-2.5 py-1 text-sm text-fg tabular-nums"
-                  />
-                </div>
-              </div>
+          {scores.length === 0 ? (
+            <div className="p-5 text-sm text-muted-fg">
+              No scores yet. Return to Submissions and click <strong className="text-fg">Run evaluation</strong>.
             </div>
-          ))}
+          ) : (
+            <ul className="divide-y divide-border">
+              {scores.map((s) => (
+                <li
+                  key={s.id}
+                  className={`p-5 space-y-2.5 ${
+                    s.flagged ? 'border-l-4 border-l-warning bg-warning/5' : ''
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <h3 className="font-medium text-sm text-fg">{s.criterion_name}</h3>
+                      {s.flagged ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          Flagged for review
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="text-xs text-muted-fg tabular-nums">
+                      Max {s.max_marks}
+                    </span>
+                  </div>
 
-          {markRow && (
-            <div className="rounded-lg border border-border bg-surface p-4 text-sm space-y-1">
-              <div className="flex justify-between text-muted-fg">
-                <span>Raw total</span>
-                <span className="tabular-nums">{markRow.raw_total}</span>
-              </div>
-              <div className="flex justify-between font-heading font-semibold text-fg pt-1 border-t border-border">
-                <span>Final total</span>
-                <span className="tabular-nums">{markRow.final_total}</span>
-              </div>
-            </div>
+                  <p className="text-sm text-muted-fg leading-relaxed">{s.reason}</p>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border text-xs">
+                    <span className="text-muted-fg">
+                      AI draft: <strong className="text-fg tabular-nums">{s.ai_marks}</strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <label htmlFor={`score-${s.id}`} className="font-medium text-fg">
+                        Final mark
+                      </label>
+                      <input
+                        id={`score-${s.id}`}
+                        type="number"
+                        min={0}
+                        max={Number(s.max_marks)}
+                        defaultValue={Number(s.final_marks)}
+                        onBlur={(e) =>
+                          patchScore.mutate({ scoreId: s.id, final_marks: Number(e.target.value) })
+                        }
+                        className="w-20 rounded-md border border-border bg-bg px-2.5 py-1 text-sm text-fg tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
       </div>
+
+      {markRow && (
+        <div className="sticky bottom-0 z-20 rounded-lg border border-border bg-surface px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+            <span className="text-muted-fg">
+              Raw total:{' '}
+              <strong className="text-fg tabular-nums">{markRow.raw_total}</strong>
+            </span>
+            <span className="font-heading font-semibold text-secondary">
+              Final total:{' '}
+              <span className="text-lg text-primary tabular-nums">{markRow.final_total}</span>
+            </span>
+          </div>
+          <Button
+            size="sm"
+            disabled={approve.isPending}
+            onClick={() =>
+              approve.mutate(undefined, {
+                onSuccess: () => setMsg('Submission approved.'),
+                onError: (e) => setMsg(e instanceof Error ? e.message : 'Failed to approve.'),
+              })
+            }
+          >
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Approve submission
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
