@@ -1,11 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 type RoleTab = 'faculty' | 'student' | 'admin';
 
-const ROLE_STEPS: Record<RoleTab, { title: string; detail: string }[]> = {
+const TABS: readonly { id: RoleTab; label: string }[] = [
+  { id: 'faculty', label: 'Faculty' },
+  { id: 'student', label: 'Students' },
+  { id: 'admin', label: 'Admins' },
+];
+
+const ROLE_STEPS: Record<RoleTab, readonly { title: string; detail: string }[]> = {
   faculty: [
     {
       title: 'Create assignment',
@@ -62,113 +67,252 @@ const ROLE_STEPS: Record<RoleTab, { title: string; detail: string }[]> = {
   ],
 };
 
-const LIFECYCLE_STAGES = [
-  'Draft',
-  'Saved',
-  'Published',
-  'Evaluating',
-  'Review',
-  'Released',
-] as const;
+const ROLE_LIFECYCLES: Record<
+  RoleTab,
+  {
+    heading: string;
+    stages: readonly { label: string; stepIndex: number; badge?: string }[];
+  }
+> = {
+  faculty: {
+    heading: 'Assignment lifecycle',
+    stages: [
+      { label: 'Draft', stepIndex: 0 },
+      { label: 'Saved', stepIndex: 1 },
+      { label: 'Published', stepIndex: 2 },
+      { label: 'Evaluating', stepIndex: 3 },
+      { label: 'Review', stepIndex: 3 },
+      { label: 'Released', stepIndex: 3, badge: 'Students see marks' },
+    ],
+  },
+  student: {
+    heading: 'Submission lifecycle',
+    stages: [
+      { label: 'Assigned', stepIndex: 0 },
+      { label: 'Team formed', stepIndex: 1 },
+      { label: 'Submitted', stepIndex: 2 },
+      { label: 'Marks hidden', stepIndex: 2 },
+      { label: 'Released', stepIndex: 3, badge: 'Students see marks' },
+    ],
+  },
+  admin: {
+    heading: 'Admin workflow',
+    stages: [
+      { label: 'Users added', stepIndex: 0 },
+      { label: 'Courses mapped', stepIndex: 1 },
+      { label: 'Access managed', stepIndex: 2 },
+      { label: 'Audit logged', stepIndex: 3 },
+    ],
+  },
+};
 
 export function HowItWorksSection() {
   const [role, setRole] = useState<RoleTab>('faculty');
+  const [activeStep, setActiveStep] = useState(0);
+  const [panelVisible, setPanelVisible] = useState(true);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const steps = ROLE_STEPS[role];
+  const lifecycle = ROLE_LIFECYCLES[role];
+
+  useEffect(() => {
+    setPanelVisible(false);
+    const frame = requestAnimationFrame(() => setPanelVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [role]);
+
+  function selectTab(nextRole: RoleTab, focusIndex?: number) {
+    setRole(nextRole);
+    setActiveStep(0);
+    if (focusIndex !== undefined) {
+      tabRefs.current[focusIndex]?.focus();
+    }
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex = index;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = TABS.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    selectTab(TABS[nextIndex].id, nextIndex);
+  }
 
   return (
-    <section id="how-it-works" className="scroll-mt-20 border-b border-border bg-bg py-16">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <h2 className="font-heading text-2xl font-semibold text-fg sm:text-3xl">
+    <section
+      id="how-it-works"
+      className="scroll-mt-20 border-b border-border bg-bg py-16"
+    >
+      <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
+          <h2 className="pb-3 font-heading text-2xl font-semibold text-secondary sm:text-3xl">
             How it works
           </h2>
 
           <div
             role="tablist"
             aria-label="Workflow by role"
-            className="inline-flex rounded-lg border border-border bg-surface p-1"
+            className="flex items-center gap-6"
           >
-            {(
-              [
-                { id: 'faculty', label: 'Faculty' },
-                { id: 'student', label: 'Students' },
-                { id: 'admin', label: 'Admins' },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={role === item.id}
-                onClick={() => setRole(item.id)}
-                className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                  role === item.id
-                    ? 'bg-primary text-primary-fg'
-                    : 'text-muted-fg hover:text-fg'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {TABS.map((item, idx) => {
+              const isSelected = role === item.id;
+              return (
+                <button
+                  key={item.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  id={`tab-${item.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`panel-${item.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectTab(item.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
+                    isSelected
+                      ? 'border-primary text-fg'
+                      : 'border-transparent text-muted-fg hover:text-fg'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <ol className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, idx) => (
-            <li
-              key={step.title}
-              className="rounded-xl border border-border bg-surface p-6 space-y-2.5"
-            >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg tabular-nums">
-                {idx + 1}
-              </span>
-              <h3 className="font-heading text-base font-semibold text-fg">{step.title}</h3>
-              <p className="text-sm text-muted-fg">{step.detail}</p>
-            </li>
-          ))}
-        </ol>
+        <div
+          id={`panel-${role}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${role}`}
+          tabIndex={0}
+          className={`transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-bg motion-reduce:transition-none ${
+            panelVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+            <ol className="lg:col-span-7">
+              {steps.map((step, idx) => {
+                const isLast = idx === steps.length - 1;
+                const isActive = activeStep === idx;
+                return (
+                  <li
+                    key={step.title}
+                    className="grid grid-cols-[2.25rem_1fr] gap-4"
+                  >
+                    <div className="flex flex-col items-center">
+                      <span
+                        className={`pt-0.5 text-sm font-bold tabular-nums ${
+                          isLast ? 'text-primary' : 'text-secondary'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      {!isLast && (
+                        <span
+                          aria-hidden="true"
+                          className="my-2 w-px flex-1 bg-border"
+                        />
+                      )}
+                    </div>
 
-        <div className="rounded-xl border border-border bg-surface p-6">
-          <ol
-            aria-label="Assignment lifecycle"
-            className="flex flex-wrap items-start justify-between gap-4 md:flex-nowrap"
-          >
-            {LIFECYCLE_STAGES.map((stage, idx) => {
-              const isLast = idx === LIFECYCLE_STAGES.length - 1;
-              return (
-                <li
-                  key={stage}
-                  className="flex flex-1 min-w-[90px] flex-col items-center text-center gap-2"
-                >
-                  <div className="flex w-full items-center">
-                    <div
-                      aria-hidden="true"
-                      className={`hidden md:block h-px flex-1 ${idx === 0 ? 'bg-transparent' : 'bg-border'}`}
-                    />
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                        isLast
-                          ? 'bg-primary text-primary-fg'
-                          : 'border border-border bg-bg text-fg'
+                    <button
+                      type="button"
+                      onClick={() => setActiveStep(idx)}
+                      aria-pressed={isActive}
+                      className={`w-full pb-7 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        isLast ? 'pb-0' : ''
                       }`}
                     >
-                      {isLast ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : idx + 1}
-                    </span>
-                    <div
-                      aria-hidden="true"
-                      className={`hidden md:block h-px flex-1 ${isLast ? 'bg-transparent' : 'bg-border'}`}
-                    />
-                  </div>
-                  <span className="text-sm font-medium text-fg">{stage}</span>
-                  {isLast && (
-                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
-                      Students see marks
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                      <h3
+                        className={`font-heading text-base font-semibold ${
+                          isLast ? 'text-primary' : 'text-fg'
+                        }`}
+                      >
+                        {step.title}
+                      </h3>
+                      <p className="mt-1 text-sm text-muted-fg">
+                        {step.detail}
+                      </p>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <aside className="rounded-lg border border-border bg-surface p-5 lg:col-span-5">
+              <h3 className="font-heading text-sm font-semibold text-secondary">
+                {lifecycle.heading}
+              </h3>
+              <ol
+                aria-label={lifecycle.heading}
+                className="mt-4 space-y-0"
+              >
+                {lifecycle.stages.map((stage, idx) => {
+                  const isLast = idx === lifecycle.stages.length - 1;
+                  const isCurrent = stage.stepIndex === activeStep;
+                  return (
+                    <li
+                      key={stage.label}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className="flex items-stretch gap-3"
+                    >
+                      <div className="flex w-3 shrink-0 flex-col items-center">
+                        <span
+                          aria-hidden="true"
+                          className={`mt-2 h-2 w-2 rounded-full ${
+                            isLast
+                              ? 'bg-primary'
+                              : isCurrent
+                                ? 'bg-secondary'
+                                : 'border border-border bg-bg'
+                          }`}
+                        />
+                        {!isLast && (
+                          <span
+                            aria-hidden="true"
+                            className="my-1 w-px flex-1 bg-border"
+                          />
+                        )}
+                      </div>
+                      <div
+                        className={`flex flex-1 flex-wrap items-center justify-between gap-2 pb-3 text-sm ${
+                          isLast ? 'pb-0' : ''
+                        }`}
+                      >
+                        <span
+                          className={
+                            isLast
+                              ? 'font-semibold text-primary'
+                              : isCurrent
+                                ? 'font-semibold text-fg'
+                                : 'text-muted-fg'
+                          }
+                        >
+                          {stage.label}
+                        </span>
+                        {stage.badge && (
+                          <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                            {stage.badge}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </aside>
+          </div>
         </div>
       </div>
     </section>
