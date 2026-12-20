@@ -67,39 +67,39 @@ export function ComparisonSection() {
   return (
     <section
       id="comparison"
-      className="scroll-mt-20 border-b border-border bg-surface py-16"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-surface py-16"
     >
-      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl">
+      <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
           How it compares
         </h2>
 
         {/* Desktop table */}
         <div className="hidden overflow-hidden rounded-lg border border-border bg-surface md:block">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className="w-full border-collapse text-left text-sm lg:text-base">
             <thead>
               <tr className="border-b border-border bg-bg">
                 <th
                   scope="col"
-                  className="px-5 py-3.5 font-heading font-semibold text-fg"
+                  className="px-6 py-4 font-heading font-semibold text-fg lg:py-5"
                 >
                   Criteria
                 </th>
                 <th
                   scope="col"
-                  className="px-5 py-3.5 font-heading font-semibold text-muted-fg"
+                  className="px-6 py-4 font-heading font-semibold text-muted-fg lg:py-5"
                 >
                   Manual grading
                 </th>
                 <th
                   scope="col"
-                  className="px-5 py-3.5 font-heading font-semibold text-muted-fg"
+                  className="px-6 py-4 font-heading font-semibold text-muted-fg lg:py-5"
                 >
                   Generic AI
                 </th>
                 <th
                   scope="col"
-                  className="border-x border-primary/20 bg-primary px-5 py-3.5 font-heading font-semibold text-primary-fg"
+                  className="border-x border-primary/20 bg-primary px-6 py-4 font-heading font-semibold text-primary-fg lg:py-5"
                 >
                   TCE AI Assessment
                 </th>
@@ -110,23 +110,23 @@ export function ComparisonSection() {
                 <tr key={row.dimension}>
                   <th
                     scope="row"
-                    className="px-5 py-4 font-medium text-fg"
+                    className="px-6 py-5 font-medium text-fg lg:py-7"
                   >
                     {row.dimension}
                   </th>
-                  <td className="px-5 py-4 text-muted-fg">
+                  <td className="px-6 py-5 text-muted-fg lg:py-7">
                     <CompetitorCell
                       text={row.manual}
                       rating={row.manualRating}
                     />
                   </td>
-                  <td className="px-5 py-4 text-muted-fg">
+                  <td className="px-6 py-5 text-muted-fg lg:py-7">
                     <CompetitorCell
                       text={row.genericAi}
                       rating={row.genericAiRating}
                     />
                   </td>
-                  <td className="border-x border-primary/20 bg-primary/5 px-5 py-4 font-medium text-fg">
+                  <td className="border-x border-primary/20 bg-primary/5 px-6 py-5 font-medium text-fg lg:py-7">
                     <span className="inline-flex items-start gap-2">
                       <Check
                         className="mt-0.5 h-4 w-4 shrink-0 text-success"

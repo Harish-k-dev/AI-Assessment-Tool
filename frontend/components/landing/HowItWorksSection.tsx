@@ -149,11 +149,11 @@ export function HowItWorksSection() {
   return (
     <section
       id="how-it-works"
-      className="scroll-mt-20 border-b border-border bg-bg py-16"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-bg py-16"
     >
-      <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl space-y-12 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
-          <h2 className="pb-3 font-heading text-2xl font-semibold text-secondary sm:text-3xl">
+          <h2 className="pb-4 font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
             How it works
           </h2>
 
@@ -200,7 +200,7 @@ export function HowItWorksSection() {
             panelVisible ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
             <ol className="lg:col-span-7">
               {steps.map((step, idx) => {
                 const isLast = idx === steps.length - 1;
@@ -208,11 +208,11 @@ export function HowItWorksSection() {
                 return (
                   <li
                     key={step.title}
-                    className="grid grid-cols-[2.25rem_1fr] gap-4"
+                    className="grid grid-cols-[2.5rem_1fr] gap-4"
                   >
                     <div className="flex flex-col items-center">
                       <span
-                        className={`pt-0.5 text-sm font-bold tabular-nums ${
+                        className={`pt-0.5 text-base font-bold tabular-nums ${
                           isLast ? 'text-primary' : 'text-secondary'
                         }`}
                       >
@@ -230,18 +230,18 @@ export function HowItWorksSection() {
                       type="button"
                       onClick={() => setActiveStep(idx)}
                       aria-pressed={isActive}
-                      className={`w-full pb-7 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                        isLast ? 'pb-0' : ''
+                      className={`w-full pb-8 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:pb-10 ${
+                        isLast ? 'pb-0 lg:pb-0' : ''
                       }`}
                     >
                       <h3
-                        className={`font-heading text-base font-semibold ${
+                        className={`font-heading text-base font-semibold lg:text-lg ${
                           isLast ? 'text-primary' : 'text-fg'
                         }`}
                       >
                         {step.title}
                       </h3>
-                      <p className="mt-1 text-sm text-muted-fg">
+                      <p className="mt-1.5 text-sm text-muted-fg lg:text-base">
                         {step.detail}
                       </p>
                     </button>
@@ -250,13 +250,13 @@ export function HowItWorksSection() {
               })}
             </ol>
 
-            <aside className="rounded-lg border border-border bg-surface p-5 lg:col-span-5">
-              <h3 className="font-heading text-sm font-semibold text-secondary">
+            <aside className="rounded-lg border border-border bg-surface p-6 lg:col-span-5 lg:p-7">
+              <h3 className="font-heading text-base font-semibold text-secondary">
                 {lifecycle.heading}
               </h3>
               <ol
                 aria-label={lifecycle.heading}
-                className="mt-4 space-y-0"
+                className="mt-5 space-y-0"
               >
                 {lifecycle.stages.map((stage, idx) => {
                   const isLast = idx === lifecycle.stages.length - 1;
@@ -286,8 +286,8 @@ export function HowItWorksSection() {
                         )}
                       </div>
                       <div
-                        className={`flex flex-1 flex-wrap items-center justify-between gap-2 pb-3 text-sm ${
-                          isLast ? 'pb-0' : ''
+                        className={`flex flex-1 flex-wrap items-center justify-between gap-2 pb-4 text-sm lg:pb-5 lg:text-base ${
+                          isLast ? 'pb-0 lg:pb-0' : ''
                         }`}
                       >
                         <span

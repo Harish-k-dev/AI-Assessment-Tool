@@ -17,11 +17,11 @@ export function DevelopedBySection() {
   return (
     <section
       id="developed-by"
-      className="scroll-mt-20 border-t border-border bg-surface py-14"
+      className="scroll-mt-16 border-t border-border bg-surface py-10"
     >
-      <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6 lg:px-8">
-        <div className="space-y-1.5">
-          <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl">
+      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 sm:px-6 lg:px-8">
+        <div className="space-y-1">
+          <h2 className="font-heading text-xl font-semibold text-secondary sm:text-2xl">
             Built at TCE
           </h2>
           <p className="text-sm text-muted-fg">

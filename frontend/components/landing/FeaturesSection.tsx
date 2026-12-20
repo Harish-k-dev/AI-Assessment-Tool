@@ -33,16 +33,16 @@ export function FeaturesSection() {
   return (
     <section
       id="features"
-      className="scroll-mt-20 border-b border-border bg-bg py-16"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-bg py-16"
     >
-      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
-        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl">
+      <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
           Built for academic grading
         </h2>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <article className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-6">
+        <div className="space-y-5 lg:space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
+            <article className="flex flex-col justify-between gap-7 rounded-lg border border-border bg-surface p-6 lg:p-8">
               <div className="space-y-1.5">
                 <h3 className="font-heading text-lg font-semibold text-fg">
                   Evidence-backed scores
@@ -54,7 +54,7 @@ export function FeaturesSection() {
 
               <div
                 aria-hidden="true"
-                className="space-y-3 rounded-md border border-border bg-bg p-4"
+                className="space-y-3 rounded-md border border-border bg-bg p-5"
               >
                 <p className="text-sm leading-relaxed text-fg">
                   &ldquo;Merge sort keeps{' '}
@@ -71,7 +71,7 @@ export function FeaturesSection() {
               </div>
             </article>
 
-            <article className="flex flex-col justify-between gap-5 rounded-lg border border-border bg-surface p-6">
+            <article className="flex flex-col justify-between gap-7 rounded-lg border border-border bg-surface p-6 lg:p-8">
               <div className="space-y-1.5">
                 <h3 className="font-heading text-lg font-semibold text-fg">
                   Release gate
@@ -103,11 +103,11 @@ export function FeaturesSection() {
             </article>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
             {SECONDARY_FEATURES.map(({ title, description, icon: Icon }) => (
               <article
                 key={title}
-                className="space-y-3 rounded-lg border border-border bg-surface p-5"
+                className="space-y-4 rounded-lg border border-border bg-surface p-6"
               >
                 <Icon
                   className="h-5 w-5 text-primary"
