@@ -78,20 +78,6 @@ def seed() -> None:
             role=UserRole.FACULTY,
             default_password_hash=default_pw_hash,
         )
-        fac1 = _get_or_create_user(
-            db,
-            email="faculty1@tce.edu",
-            name="Dr. Kavitha R",
-            role=UserRole.FACULTY,
-            default_password_hash=default_pw_hash,
-        )
-        fac2 = _get_or_create_user(
-            db,
-            email="faculty2@tce.edu",
-            name="Prof. Karthik S",
-            role=UserRole.FACULTY,
-            default_password_hash=default_pw_hash,
-        )
 
         students = [
             _get_or_create_user(
@@ -102,19 +88,7 @@ def seed() -> None:
                 register_no="22CS000",
                 legacy_email="student@tce.edu",
                 default_password_hash=default_pw_hash,
-            ),
-            *[
-                _get_or_create_user(
-                    db,
-                    email=f"student{i}@student.tce.edu",
-                    name=f"Student {i}",
-                    role=UserRole.STUDENT,
-                    register_no=f"22CS{i:03d}",
-                    legacy_email=f"student{i}@tce.edu",
-                    default_password_hash=default_pw_hash,
-                )
-                for i in range(1, 6)
-            ],
+            )
         ]
 
         subj1 = _get_or_create_subject(
@@ -124,7 +98,7 @@ def seed() -> None:
             db, code="22CS420", name="Operating Systems", department="CSE"
         )
 
-        for fac, subj in [(fac_main, subj1), (fac_main, subj2), (fac1, subj1), (fac2, subj2)]:
+        for fac, subj in [(fac_main, subj1), (fac_main, subj2)]:
             if not db.query(FacultySubject).filter_by(faculty_id=fac.id, subject_id=subj.id).first():
                 db.add(FacultySubject(faculty_id=fac.id, subject_id=subj.id))
 
@@ -141,7 +115,7 @@ def seed() -> None:
         if not existing_assignment:
             a = Assignment(
                 subject_id=subj1.id,
-                created_by=fac1.id,
+                created_by=fac_main.id,
                 type=AssignmentType.WRITTEN,
                 title="Case Study: Sorting Algorithms",
                 instructions="Compare Merge Sort and Quick Sort on time complexity, space complexity, and stability.",

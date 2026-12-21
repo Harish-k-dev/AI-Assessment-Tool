@@ -75,16 +75,15 @@ Use `FakeProvider` for all evaluation tests so no network or API key is needed.
 
 | Item | Count and detail |
 |---|---|
-| Admin | 1 (from `--admin` argument) |
-| Faculty | 2 |
-| Students | 100, `student001@tce.edu` to `student100@tce.edu` for local testing, replaced by real data later |
-| Subjects | 2, each with one faculty and all students enrolled |
-| Assignments | Written (PUBLISHED, deadline in 2 days), Report (EVALUATED with fake results), Google Form (DRAFT), Group Report (PUBLISHED) |
-| Rubrics | 4 criteria each, summing to the assignment maximum |
-| Submissions | 10 sample PDFs and 5 sample DOCX in `samples/`, including one blank, one off-topic, one with injected instructions, one scanned |
-| Groups | 5 groups of 3 for the group assignment |
+| Admin | 1: `admin@tce.edu` |
+| Faculty | 1: `faculty@tce.edu` |
+| Students | 1: `student@student.tce.edu` |
+| Password | `testuser` by default; stored as a password hash. Set `SEED_DEFAULT_PASSWORD` to override it. |
+| Subjects | 2, with the seeded faculty assigned to both and the student enrolled in both |
+| Assignments | 1 published written assignment: "Case Study: Sorting Algorithms" |
+| Rubric | 3 criteria, totaling 25 marks |
 
-Local sign-in for development: if `ENV=local`, expose `POST /auth/dev-login` that accepts an email from `users` without Google. This endpoint must not exist when `ENV` is anything else, and a test checks that.
+The seed is idempotent and does not delete existing users or overwrite an existing password. When migrating an older seeded database, previously created extra sample users remain in the database.
 
 ## 5. Calibration data
 
