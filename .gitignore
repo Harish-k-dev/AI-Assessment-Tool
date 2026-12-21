@@ -30,3 +30,7 @@ htmlcov/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Uploaded & runtime storage
+backend/storage_data/
+backend/uploads/
