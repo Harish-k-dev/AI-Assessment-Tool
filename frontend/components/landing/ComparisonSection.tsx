@@ -1,109 +1,135 @@
-import { CheckCircle2, Minus } from 'lucide-react';
+import { Check, Minus, X } from 'lucide-react';
+
+type Rating = 'partial' | 'weak';
 
 interface ComparisonRow {
   dimension: string;
   manual: string;
+  manualRating: Rating;
   genericAi: string;
+  genericAiRating: Rating;
   platform: string;
 }
 
-const COMPARISON_ROWS: ComparisonRow[] = [
+const COMPARISON_ROWS: readonly ComparisonRow[] = [
   {
-    dimension: 'Rubric consistency across batches',
-    manual: 'Varies over long grading sessions',
-    genericAi: 'Ad-hoc prompts without criterion lock',
-    platform: 'Versioned weighted rubrics enforced per submission',
+    dimension: 'Rubric consistency',
+    manual: 'Drifts across batches',
+    manualRating: 'partial',
+    genericAi: 'Prompt changes vary scores',
+    genericAiRating: 'weak',
+    platform: 'Same locked rubric per batch',
   },
   {
-    dimension: 'Quoted evidence & deduction reasons',
-    manual: 'Time-intensive to write per student',
-    genericAi: 'Often hallucinates or omits citations',
-    platform: 'Extracts verbatim evidence; flags mismatches for review',
+    dimension: 'Evidence for marks',
+    manual: 'Slow to write manually',
+    manualRating: 'partial',
+    genericAi: 'May skip or invent quotes',
+    genericAiRating: 'weak',
+    platform: 'Quotes student text directly',
   },
   {
-    dimension: 'Mark & late-penalty arithmetic',
-    manual: 'Manual spreadsheet calculations',
-    genericAi: 'Unreliable LLM arithmetic',
-    platform: 'Totals, late days, caps, and cutoffs computed in code',
+    dimension: 'Late-penalty maths',
+    manual: 'Manual spreadsheet checks',
+    manualRating: 'partial',
+    genericAi: 'Unreliable model arithmetic',
+    genericAiRating: 'weak',
+    platform: 'Computed deterministically in code',
   },
   {
-    dimension: 'Pre-release student privacy',
-    manual: 'Manual file or sheet sharing',
-    genericAi: 'No institutional release workflow',
-    platform: 'API blocks all student marks until faculty release',
-  },
-  {
-    dimension: 'Faculty override & score preservation',
-    manual: 'Single mutable mark column',
-    genericAi: 'No separation of draft and final',
-    platform: 'Preserves AI marks; faculty edits save to final marks',
-  },
-  {
-    dimension: 'Institutional access & audit trail',
-    manual: 'Scattered email or local folders',
-    genericAi: 'Public accounts, no audit log',
-    platform: 'Restricted to @tce.edu & @student.tce.edu with audit history',
+    dimension: 'Student privacy',
+    manual: 'Manual sheet sharing',
+    manualRating: 'partial',
+    genericAi: 'No release gate',
+    genericAiRating: 'weak',
+    platform: 'Hidden until faculty release',
   },
 ];
 
+function CompetitorCell({ text, rating }: { text: string; rating: Rating }) {
+  const Icon = rating === 'weak' ? X : Minus;
+  const label = rating === 'weak' ? 'Weak' : 'Partial';
+  return (
+    <span className="inline-flex items-start gap-2">
+      <Icon
+        className="mt-0.5 h-4 w-4 shrink-0 text-muted-fg"
+        aria-hidden="true"
+      />
+      <span>
+        <span className="sr-only">{label}: </span>
+        {text}
+      </span>
+    </span>
+  );
+}
+
 export function ComparisonSection() {
   return (
-    <section id="comparison" className="scroll-mt-20 border-b border-border bg-surface py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="max-w-2xl space-y-3">
-          <div className="h-1 w-14 rounded-full bg-primary" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-semibold text-fg sm:text-3xl">
-            How it compares
-          </h2>
-          <p className="text-base leading-relaxed text-muted-fg">
-            Traditional manual grading is thorough but slow; general-purpose AI tools lack rubric
-            structure, arithmetic reliability, and academic governance.
-          </p>
-        </div>
+    <section
+      id="comparison"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-surface py-16"
+    >
+      <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
+          How it compares
+        </h2>
 
-        <div className="overflow-x-auto rounded-lg border border-border bg-bg">
-          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+        {/* Desktop table */}
+        <div className="hidden overflow-hidden rounded-lg border border-border bg-surface md:block">
+          <table className="w-full border-collapse text-left text-sm lg:text-base">
             <thead>
-              <tr className="border-b border-border bg-surface">
-                <th scope="col" className="px-5 py-4 font-heading text-sm font-semibold text-fg">
-                  Evaluation dimension
-                </th>
-                <th scope="col" className="px-5 py-4 font-heading text-sm font-semibold text-muted-fg">
-                  Manual grading
-                </th>
-                <th scope="col" className="px-5 py-4 font-heading text-sm font-semibold text-muted-fg">
-                  Generic AI chatbots
+              <tr className="border-b border-border bg-bg">
+                <th
+                  scope="col"
+                  className="px-6 py-4 font-heading font-semibold text-fg lg:py-5"
+                >
+                  Criteria
                 </th>
                 <th
                   scope="col"
-                  className="border-b-2 border-b-accent bg-primary px-5 py-4 font-heading text-sm font-semibold text-primary-fg"
+                  className="px-6 py-4 font-heading font-semibold text-muted-fg lg:py-5"
                 >
-                  TCE AI Assessment Tool
+                  Manual grading
+                </th>
+                <th
+                  scope="col"
+                  className="px-6 py-4 font-heading font-semibold text-muted-fg lg:py-5"
+                >
+                  Generic AI
+                </th>
+                <th
+                  scope="col"
+                  className="border-x border-primary/20 bg-primary px-6 py-4 font-heading font-semibold text-primary-fg lg:py-5"
+                >
+                  TCE AI Assessment
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {COMPARISON_ROWS.map((row) => (
-                <tr key={row.dimension} className="bg-surface/60">
-                  <th scope="row" className="px-5 py-4 font-medium text-fg align-top">
+                <tr key={row.dimension}>
+                  <th
+                    scope="row"
+                    className="px-6 py-5 font-medium text-fg lg:py-7"
+                  >
                     {row.dimension}
                   </th>
-                  <td className="px-5 py-4 text-muted-fg align-top">
-                    <span className="inline-flex items-start gap-2">
-                      <Minus className="mt-0.5 h-4 w-4 shrink-0 text-muted-fg" aria-hidden="true" />
-                      <span>{row.manual}</span>
-                    </span>
+                  <td className="px-6 py-5 text-muted-fg lg:py-7">
+                    <CompetitorCell
+                      text={row.manual}
+                      rating={row.manualRating}
+                    />
                   </td>
-                  <td className="px-5 py-4 text-muted-fg align-top">
-                    <span className="inline-flex items-start gap-2">
-                      <Minus className="mt-0.5 h-4 w-4 shrink-0 text-muted-fg" aria-hidden="true" />
-                      <span>{row.genericAi}</span>
-                    </span>
+                  <td className="px-6 py-5 text-muted-fg lg:py-7">
+                    <CompetitorCell
+                      text={row.genericAi}
+                      rating={row.genericAiRating}
+                    />
                   </td>
-                  <td className="bg-accent/15 px-5 py-4 font-medium text-fg align-top">
+                  <td className="border-x border-primary/20 bg-primary/5 px-6 py-5 font-medium text-fg lg:py-7">
                     <span className="inline-flex items-start gap-2">
-                      <CheckCircle2
-                        className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                      <Check
+                        className="mt-0.5 h-4 w-4 shrink-0 text-success"
                         aria-hidden="true"
                       />
                       <span>{row.platform}</span>
@@ -114,6 +140,60 @@ export function ComparisonSection() {
             </tbody>
           </table>
         </div>
+
+        {/* Mobile stacked cards */}
+        <ul className="space-y-4 md:hidden">
+          {COMPARISON_ROWS.map((row) => (
+            <li
+              key={row.dimension}
+              className="overflow-hidden rounded-lg border border-border bg-surface"
+            >
+              <h3 className="border-b border-border bg-bg px-4 py-3 font-heading text-sm font-semibold text-fg">
+                {row.dimension}
+              </h3>
+              <dl className="divide-y divide-border text-sm">
+                <div className="space-y-1 px-4 py-3">
+                  <dt className="text-xs font-medium text-muted-fg">Manual</dt>
+                  <dd className="text-muted-fg">
+                    <CompetitorCell
+                      text={row.manual}
+                      rating={row.manualRating}
+                    />
+                  </dd>
+                </div>
+                <div className="space-y-1 px-4 py-3">
+                  <dt className="text-xs font-medium text-muted-fg">
+                    Generic AI
+                  </dt>
+                  <dd className="text-muted-fg">
+                    <CompetitorCell
+                      text={row.genericAi}
+                      rating={row.genericAiRating}
+                    />
+                  </dd>
+                </div>
+                <div className="space-y-1 border-t border-primary/20 bg-primary/5 px-4 py-3">
+                  <dt className="text-xs font-semibold text-primary">
+                    TCE AI Assessment
+                  </dt>
+                  <dd className="font-medium text-fg">
+                    <span className="inline-flex items-start gap-2">
+                      <Check
+                        className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
+                      <span>{row.platform}</span>
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        <p className="text-sm text-muted-fg">
+          TCE AI Assessment keeps faculty in control at every step.
+        </p>
       </div>
     </section>
   );

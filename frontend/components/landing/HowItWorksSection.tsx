@@ -1,287 +1,317 @@
 'use client';
 
-import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 
 type RoleTab = 'faculty' | 'student' | 'admin';
 
-const ROLE_STEPS: Record<RoleTab, { title: string; detail: string }[]> = {
+const TABS: readonly { id: RoleTab; label: string }[] = [
+  { id: 'faculty', label: 'Faculty' },
+  { id: 'student', label: 'Students' },
+  { id: 'admin', label: 'Admins' },
+];
+
+const ROLE_STEPS: Record<RoleTab, readonly { title: string; detail: string }[]> = {
   faculty: [
     {
-      title: 'Select course & assignment type',
-      detail:
-        'Pick an assigned course, enter a title, choose Report, Written, or Google Form, and add student instructions alongside the evaluation core idea.',
+      title: 'Create assignment',
+      detail: 'Pick a course, type, instructions, and core idea.',
     },
     {
-      title: 'Configure deadlines & rubric',
-      detail:
-        'Set maximum marks, daily late penalty, hard cutoff days, individual or team mode, and weighted rubric criteria that sum to the assignment total.',
+      title: 'Set rubric and rules',
+      detail: 'Add criterion marks, late penalty, and cutoff days.',
     },
     {
-      title: 'Review & publish',
-      detail:
-        'Verify every entered detail on the summary tab, then save for later or save and publish directly to enrolled students.',
+      title: 'Publish to students',
+      detail: 'Verify details, then save or publish.',
     },
     {
-      title: 'Evaluate, refine & release',
-      detail:
-        'Trigger AI draft evaluation, inspect flagged criteria or edit final marks, bulk approve unflagged work, and release official results.',
+      title: 'Review and release',
+      detail: 'Run AI drafts, adjust final marks, and release.',
     },
   ],
   student: [
     {
-      title: 'Sign in with @student.tce.edu',
-      detail:
-        'Access your student workspace to view active assignments, upcoming deadlines, and enrolled courses in one place.',
+      title: 'Sign in',
+      detail: 'View active assignments and upcoming deadlines.',
     },
     {
-      title: 'Form teams if required',
-      detail:
-        'For group assignments, create a team and add enrolled classmates by @student.tce.edu email before the deadline locks membership.',
+      title: 'Form a team',
+      detail: 'For group work, invite classmates before the deadline.',
     },
     {
-      title: 'Submit & resubmit',
-      detail:
-        'Upload PDF or DOCX work (up to 20 MB) or complete linked forms. Resubmit anytime before the cutoff; the latest attempt counts.',
+      title: 'Submit your work',
+      detail: 'Upload PDF or DOCX, or complete the form.',
     },
     {
-      title: 'Inspect released feedback',
-      detail:
-        'Once faculty release marks, view your criterion-by-criterion breakdown, deduction reasons, any late penalty, and faculty remarks.',
+      title: 'View released marks',
+      detail: 'See criterion scores, reasons, and late penalties.',
     },
   ],
   admin: [
     {
-      title: 'Provision TCE users',
-      detail:
-        'Add students (@student.tce.edu), faculty (@tce.edu), and administrators individually or import cohorts via CSV.',
+      title: 'Add users',
+      detail: 'Create accounts individually or import via CSV.',
     },
     {
-      title: 'Create courses & mappings',
-      detail:
-        'Register subject codes and assign teaching faculty and enrolled students to each course.',
+      title: 'Map courses',
+      detail: 'Assign faculty and enroll students per subject.',
     },
     {
-      title: 'Manage account access',
-      detail:
-        'Activate or deactivate user accounts cleanly while preserving historical assignment and submission records.',
+      title: 'Manage access',
+      detail: 'Activate or deactivate accounts without losing records.',
     },
     {
-      title: 'Inspect the audit log',
-      detail:
-        'Filter institutional audit entries by actor, entity, and date range with before-and-after state inspection.',
+      title: 'Check audit log',
+      detail: 'Filter edits by actor, entity, and date.',
     },
   ],
 };
 
-interface TimelineStage {
-  step: number;
-  label: string;
-  actor: string;
-  summary: string;
-  studentAccess: string;
-  phase: 'prep' | 'active' | 'final';
-}
-
-const TIMELINE_STAGES: TimelineStage[] = [
+const ROLE_LIFECYCLES: Record<
+  RoleTab,
   {
-    step: 1,
-    label: 'Draft',
-    actor: 'Faculty',
-    summary: 'Initial setup of course, instructions, core idea, and rubric.',
-    studentAccess: 'Hidden from students',
-    phase: 'prep',
+    heading: string;
+    stages: readonly { label: string; stepIndex: number; badge?: string }[];
+  }
+> = {
+  faculty: {
+    heading: 'Assignment lifecycle',
+    stages: [
+      { label: 'Draft', stepIndex: 0 },
+      { label: 'Saved', stepIndex: 1 },
+      { label: 'Published', stepIndex: 2 },
+      { label: 'Evaluating', stepIndex: 3 },
+      { label: 'Review', stepIndex: 3 },
+      { label: 'Released', stepIndex: 3, badge: 'Students see marks' },
+    ],
   },
-  {
-    step: 2,
-    label: 'Saved',
-    actor: 'Faculty',
-    summary: 'Passed validation checks (future deadline & rubric sum match).',
-    studentAccess: 'Hidden from students',
-    phase: 'prep',
+  student: {
+    heading: 'Submission lifecycle',
+    stages: [
+      { label: 'Assigned', stepIndex: 0 },
+      { label: 'Team formed', stepIndex: 1 },
+      { label: 'Submitted', stepIndex: 2 },
+      { label: 'Marks hidden', stepIndex: 2 },
+      { label: 'Released', stepIndex: 3, badge: 'Students see marks' },
+    ],
   },
-  {
-    step: 3,
-    label: 'Published',
-    actor: 'Faculty',
-    summary: 'Open for student PDF, DOCX, or form submissions until cutoff.',
-    studentAccess: 'Open to submit',
-    phase: 'active',
+  admin: {
+    heading: 'Admin workflow',
+    stages: [
+      { label: 'Users added', stepIndex: 0 },
+      { label: 'Courses mapped', stepIndex: 1 },
+      { label: 'Access managed', stepIndex: 2 },
+      { label: 'Audit logged', stepIndex: 3 },
+    ],
   },
-  {
-    step: 4,
-    label: 'Evaluating',
-    actor: 'System + AI',
-    summary: 'Scores each latest attempt per criterion inside untrusted tags.',
-    studentAccess: 'Marks locked',
-    phase: 'active',
-  },
-  {
-    step: 5,
-    label: 'Ready to review',
-    actor: 'Faculty',
-    summary: 'Inspects flagged answers, adjusts final marks, and approves.',
-    studentAccess: 'Marks locked',
-    phase: 'active',
-  },
-  {
-    step: 6,
-    label: 'Marks released',
-    actor: 'Faculty',
-    summary: 'Sets released_at so students view final marks and reasons.',
-    studentAccess: 'Results visible',
-    phase: 'final',
-  },
-];
+};
 
 export function HowItWorksSection() {
   const [role, setRole] = useState<RoleTab>('faculty');
+  const [activeStep, setActiveStep] = useState(0);
+  const [panelVisible, setPanelVisible] = useState(true);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const steps = ROLE_STEPS[role];
+  const lifecycle = ROLE_LIFECYCLES[role];
+
+  useEffect(() => {
+    setPanelVisible(false);
+    const frame = requestAnimationFrame(() => setPanelVisible(true));
+    return () => cancelAnimationFrame(frame);
+  }, [role]);
+
+  function selectTab(nextRole: RoleTab, focusIndex?: number) {
+    setRole(nextRole);
+    setActiveStep(0);
+    if (focusIndex !== undefined) {
+      tabRefs.current[focusIndex]?.focus();
+    }
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let nextIndex = index;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (index + 1) % TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (index - 1 + TABS.length) % TABS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = TABS.length - 1;
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    selectTab(TABS[nextIndex].id, nextIndex);
+  }
 
   return (
-    <section id="how-it-works" className="scroll-mt-20 border-b border-border bg-bg py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl space-y-3">
-            <div className="h-1 w-14 rounded-full bg-accent" aria-hidden="true" />
-            <h2 className="font-heading text-2xl font-semibold text-fg sm:text-3xl">
-              How it works
-            </h2>
-            <p className="text-base leading-relaxed text-muted-fg">
-              Every role has a dedicated workspace guarded by role-based access and course
-              ownership checks.
-            </p>
-          </div>
+    <section
+      id="how-it-works"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-bg py-16"
+    >
+      <div className="mx-auto w-full max-w-6xl space-y-12 px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
+          <h2 className="pb-4 font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
+            How it works
+          </h2>
 
           <div
             role="tablist"
             aria-label="Workflow by role"
-            className="inline-flex rounded-lg border border-border bg-surface p-1"
+            className="flex items-center gap-6"
           >
-            {(
-              [
-                { id: 'faculty', label: 'For faculty' },
-                { id: 'student', label: 'For students' },
-                { id: 'admin', label: 'For administrators' },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={role === item.id}
-                onClick={() => setRole(item.id)}
-                className={`rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
-                  role === item.id
-                    ? 'bg-primary text-primary-fg'
-                    : 'text-muted-fg hover:text-fg'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            {TABS.map((item, idx) => {
+              const isSelected = role === item.id;
+              return (
+                <button
+                  key={item.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  id={`tab-${item.id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  aria-controls={`panel-${item.id}`}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => selectTab(item.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`-mb-px border-b-2 pb-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${
+                    isSelected
+                      ? 'border-primary text-fg'
+                      : 'border-transparent text-muted-fg hover:text-fg'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step, idx) => (
-            <li
-              key={step.title}
-              className="rounded-lg border border-border bg-surface p-6 space-y-3"
-            >
-              <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-fg tabular-nums">
-                  {idx + 1}
-                </span>
-                <h3 className="font-heading text-base font-semibold text-fg">{step.title}</h3>
-              </div>
-              <p className="text-sm leading-relaxed text-muted-fg">{step.detail}</p>
-            </li>
-          ))}
-        </ol>
-
-        <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-6">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
-            <div className="space-y-1">
-              <h3 className="font-heading text-lg font-semibold text-fg">
-                Assignment lifecycle timeline
-              </h3>
-              <p className="text-sm text-muted-fg">
-                Six enforced states track every assignment from draft setup through controlled mark
-                release.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent bg-accent/20 px-3 py-1 text-fg">
-                <EyeOff className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                Stages 1–2: Faculty only
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-primary">
-                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                Stages 3–6: Student visible (marks locked until 6)
-              </span>
-            </div>
-          </div>
-
-          <div className="relative">
-            <div
-              aria-hidden="true"
-              className="hidden xl:block absolute left-8 right-8 top-4 h-0.5 bg-gradient-to-r from-accent via-primary to-primary"
-            />
-
-            <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
-              {TIMELINE_STAGES.map((stage) => {
-                const isPrep = stage.phase === 'prep';
-                const isFinal = stage.phase === 'final';
+        <div
+          id={`panel-${role}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${role}`}
+          tabIndex={0}
+          className={`transition-opacity duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-bg motion-reduce:transition-none ${
+            panelVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
+            <ol className="lg:col-span-7">
+              {steps.map((step, idx) => {
+                const isLast = idx === steps.length - 1;
+                const isActive = activeStep === idx;
                 return (
-                  <li key={stage.label} className="relative flex flex-col gap-3">
-                    <div className="flex items-center gap-3 xl:flex-col xl:items-start xl:gap-2">
+                  <li
+                    key={step.title}
+                    className="grid grid-cols-[2.5rem_1fr] gap-4"
+                  >
+                    <div className="flex flex-col items-center">
                       <span
-                        className={`relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold tabular-nums ${
-                          isPrep
-                            ? 'border-accent bg-accent text-accent-fg'
-                            : isFinal
-                              ? 'border-accent bg-primary text-primary-fg'
-                              : 'border-primary bg-primary text-primary-fg'
+                        className={`pt-0.5 text-base font-bold tabular-nums ${
+                          isLast ? 'text-primary' : 'text-secondary'
                         }`}
                       >
-                        {stage.step}
+                        {idx + 1}
                       </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          isPrep
-                            ? 'bg-accent/25 text-fg'
-                            : 'bg-primary/10 text-primary'
-                        }`}
-                      >
-                        {stage.actor}
-                      </span>
+                      {!isLast && (
+                        <span
+                          aria-hidden="true"
+                          className="my-2 w-px flex-1 bg-border"
+                        />
+                      )}
                     </div>
 
-                    <div
-                      className={`flex flex-1 flex-col justify-between rounded-lg border p-4 space-y-3 ${
-                        isFinal
-                          ? 'border-primary/40 bg-accent/10'
-                          : isPrep
-                            ? 'border-accent/50 bg-bg'
-                            : 'border-border bg-bg'
+                    <button
+                      type="button"
+                      onClick={() => setActiveStep(idx)}
+                      aria-pressed={isActive}
+                      className={`w-full pb-8 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:pb-10 ${
+                        isLast ? 'pb-0 lg:pb-0' : ''
                       }`}
                     >
-                      <div className="space-y-1.5">
-                        <h4 className="font-heading text-sm font-semibold text-fg">
-                          {stage.label}
-                        </h4>
-                        <p className="text-xs leading-relaxed text-muted-fg">{stage.summary}</p>
-                      </div>
-
-                      <div className="border-t border-border pt-2.5 text-[11px] font-medium text-fg">
-                        {stage.studentAccess}
-                      </div>
-                    </div>
+                      <h3
+                        className={`font-heading text-base font-semibold lg:text-lg ${
+                          isLast ? 'text-primary' : 'text-fg'
+                        }`}
+                      >
+                        {step.title}
+                      </h3>
+                      <p className="mt-1.5 text-sm text-muted-fg lg:text-base">
+                        {step.detail}
+                      </p>
+                    </button>
                   </li>
                 );
               })}
             </ol>
+
+            <aside className="rounded-lg border border-border bg-surface p-6 lg:col-span-5 lg:p-7">
+              <h3 className="font-heading text-base font-semibold text-secondary">
+                {lifecycle.heading}
+              </h3>
+              <ol
+                aria-label={lifecycle.heading}
+                className="mt-5 space-y-0"
+              >
+                {lifecycle.stages.map((stage, idx) => {
+                  const isLast = idx === lifecycle.stages.length - 1;
+                  const isCurrent = stage.stepIndex === activeStep;
+                  return (
+                    <li
+                      key={stage.label}
+                      aria-current={isCurrent ? 'step' : undefined}
+                      className="flex items-stretch gap-3"
+                    >
+                      <div className="flex w-3 shrink-0 flex-col items-center">
+                        <span
+                          aria-hidden="true"
+                          className={`mt-2 h-2 w-2 rounded-full ${
+                            isLast
+                              ? 'bg-primary'
+                              : isCurrent
+                                ? 'bg-secondary'
+                                : 'border border-border bg-bg'
+                          }`}
+                        />
+                        {!isLast && (
+                          <span
+                            aria-hidden="true"
+                            className="my-1 w-px flex-1 bg-border"
+                          />
+                        )}
+                      </div>
+                      <div
+                        className={`flex flex-1 flex-wrap items-center justify-between gap-2 pb-4 text-sm lg:pb-5 lg:text-base ${
+                          isLast ? 'pb-0 lg:pb-0' : ''
+                        }`}
+                      >
+                        <span
+                          className={
+                            isLast
+                              ? 'font-semibold text-primary'
+                              : isCurrent
+                                ? 'font-semibold text-fg'
+                                : 'text-muted-fg'
+                          }
+                        >
+                          {stage.label}
+                        </span>
+                        {stage.badge && (
+                          <span className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                            {stage.badge}
+                          </span>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </aside>
           </div>
         </div>
       </div>

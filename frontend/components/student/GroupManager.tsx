@@ -141,7 +141,7 @@ export function GroupManager({
       {locked ? (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-5 text-sm sm:text-base text-fg"
+          className="flex items-center gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 text-sm text-fg"
         >
           <Lock className="h-5 w-5 shrink-0 text-warning" aria-hidden="true" />
           <span>Group changes are locked after the assignment deadline.</span>
@@ -151,7 +151,7 @@ export function GroupManager({
       {statusNote ? (
         <div
           aria-live="polite"
-          className="animate-scale-in flex items-center gap-2.5 rounded-xl border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
+          className="flex items-center gap-2.5 rounded-lg border border-success/40 bg-success/10 px-4 py-3 text-sm text-success"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{statusNote}</span>
@@ -170,7 +170,7 @@ export function GroupManager({
       {!activeGroupId ? (
         <form
           onSubmit={createForm.handleSubmit(handleCreateGroup)}
-          className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-5"
+          className="rounded-lg border border-border bg-surface p-6 space-y-5"
         >
           <div>
             <h2 className="font-heading text-[20px] font-semibold text-secondary">
@@ -220,7 +220,7 @@ export function GroupManager({
       ) : (
         <div className="space-y-6">
           {/* Group Overview & Members */}
-          <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-5">
+          <div className="rounded-lg border border-border bg-surface p-6 space-y-5">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -357,7 +357,7 @@ export function GroupManager({
           {/* Add Member Form */}
           <form
             onSubmit={memberForm.handleSubmit(handleAddMember)}
-            className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-sm space-y-5"
+            className="rounded-lg border border-border bg-surface p-6 space-y-5"
           >
             <h3 className="font-heading text-lg font-semibold text-secondary flex items-center gap-2">
               <UserPlus className="h-5 w-5 text-primary" aria-hidden="true" />

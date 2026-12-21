@@ -1,71 +1,66 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CheckCircle2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 
-const INSTITUTIONAL_PILLARS = [
-  'Faculty @tce.edu & Student @student.tce.edu access',
-  'Faculty retain final authority on every score',
-  'Marks hidden from students until explicit release',
-  'Complete audit log on all edits and transitions',
+const HERO_CHIPS = [
+  'Faculty final say',
+  'Marks hidden until release',
+  'Full audit log',
 ] as const;
 
 export function HeroLedger() {
   return (
-    <section className="border-b border-border bg-surface">
-      <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-        <div className="grid gap-12 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-6 lg:col-span-6">
-            <h1 className="font-heading text-3xl font-semibold leading-[1.14] tracking-tight text-fg sm:text-5xl">
-              Structured rubric evaluation with{' '}
-              <span className="text-primary">faculty oversight</span>
+    <section className="flex min-h-[calc(100svh-4rem)] flex-col justify-center border-b border-border bg-surface py-12 lg:py-16">
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-14">
+          <div className="animate-fade-up space-y-7 lg:col-span-7">
+            <h1 className="font-heading text-4xl font-semibold leading-tight tracking-tight text-secondary sm:text-5xl lg:text-6xl">
+              Rubric grading, with faculty in control
             </h1>
 
-            <p className="max-w-prose text-base leading-relaxed text-muted-fg sm:text-lg">
-              Designed for Thiagarajar College of Engineering, the platform pairs weighted faculty
-              rubrics and expected core ideas with evidence-backed AI draft scoring—ensuring faster
-              grading turnaround while keeping every final mark under faculty control.
+            <p className="max-w-xl text-base text-muted-fg sm:text-lg lg:text-xl">
+              AI drafts the scores. Faculty decide the marks.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3">
               <Link href="/login">
-                <Button size="lg">
-                  Sign in with TCE account
+                <Button variant="primary" size="lg">
+                  Sign in
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </Link>
               <a
                 href="#how-it-works"
-                className="inline-flex h-12 items-center justify-center rounded-lg border border-primary/30 bg-accent/15 px-5 text-sm font-semibold text-fg transition-colors hover:bg-accent/25"
+                className="inline-flex h-11 items-center justify-center rounded-md border border-border bg-surface px-5 text-sm font-medium text-fg transition-colors hover:bg-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Explore how it works
+                How it works
               </a>
             </div>
 
-            <dl className="grid max-w-xl grid-cols-1 gap-6 border-t border-border pt-7 sm:grid-cols-3">
-              <div className="border-l-2 border-primary pl-3">
-                <dt className="text-xs text-muted-fg">Formats</dt>
-                <dd className="mt-1 font-heading text-base font-semibold text-fg">
-                  Written, Report, Form
-                </dd>
-              </div>
-              <div className="border-l-2 border-accent pl-3">
-                <dt className="text-xs text-muted-fg">Penalty rule</dt>
-                <dd className="mt-1 font-heading text-base font-semibold text-fg">
-                  Deterministic in code
-                </dd>
-              </div>
-              <div className="border-l-2 border-primary pl-3">
-                <dt className="text-xs text-muted-fg">Release gate</dt>
-                <dd className="mt-1 font-heading text-base font-semibold text-fg">
-                  API enforced
-                </dd>
-              </div>
-            </dl>
+            <ul
+              aria-label="Key guarantees"
+              className="grid gap-3 border-t border-border pt-5 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-border"
+            >
+              {HERO_CHIPS.map((chip, idx) => (
+                <li
+                  key={chip}
+                  className={`flex items-center gap-2 text-xs font-medium text-fg ${
+                    idx > 0 ? 'sm:pl-4' : ''
+                  } ${idx < HERO_CHIPS.length - 1 ? 'sm:pr-4' : ''}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 bg-primary"
+                  />
+                  <span>{chip}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="mx-auto max-w-md lg:ml-auto lg:mr-0 rounded-xl border-2 border-primary/20 bg-bg p-3.5 shadow-sm">
+          <div className="lg:col-span-5">
+            <figure className="mx-auto w-full max-w-md rounded-xl border border-border bg-bg p-3.5 lg:ml-auto lg:mr-0 lg:max-w-none">
               <div className="relative aspect-square w-full overflow-hidden rounded-lg border border-border">
                 <Image
                   src="/images/tce-campus.webp"
@@ -76,32 +71,11 @@ export function HeroLedger() {
                   className="h-full w-full object-cover object-center"
                 />
               </div>
-              <div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-accent/50 bg-surface px-4 py-3">
-                <div>
-                  <p className="font-heading text-sm font-semibold text-fg">
-                    Thiagarajar College of Engineering
-                  </p>
-                  <p className="text-xs text-muted-fg">
-                    Madurai • Where quality and ethics matter
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-fg tabular-nums">
-                  Est. 1957
-                </span>
-              </div>
-            </div>
+              <figcaption className="mt-3 px-1 text-xs text-muted-fg">
+                Thiagarajar College of Engineering, Madurai
+              </figcaption>
+            </figure>
           </div>
-        </div>
-      </div>
-
-      <div className="border-t border-accent/50 bg-primary text-primary-fg">
-        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-          {INSTITUTIONAL_PILLARS.map((pillar) => (
-            <div key={pillar} className="flex items-center gap-2 text-xs sm:text-[13px] font-medium">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              <span>{pillar}</span>
-            </div>
-          ))}
         </div>
       </div>
     </section>

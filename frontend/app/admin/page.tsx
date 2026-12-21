@@ -70,10 +70,12 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
         <div>
-          <h1 className="font-heading text-2xl font-semibold text-fg">Users & roster</h1>
-          <p className="mt-1 text-sm text-muted-fg">{filtered.length} accounts shown</p>
+          <h1 className="font-heading text-2xl font-semibold text-secondary sm:text-[28px]">
+            Users & roster
+          </h1>
+          <p className="mt-1 text-sm text-muted-fg tabular-nums">{filtered.length} accounts shown</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="relative w-56">
@@ -99,7 +101,7 @@ export default function AdminUsersPage() {
             <option value="ADMIN">Admin</option>
           </select>
         </div>
-      </div>
+      </header>
 
       <form
         onSubmit={handleAdd}

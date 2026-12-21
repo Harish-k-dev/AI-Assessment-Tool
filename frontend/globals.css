@@ -68,7 +68,7 @@
 @keyframes tce-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -79,7 +79,7 @@
 @keyframes tce-scale-in {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.985);
   }
   to {
     opacity: 1;
@@ -89,38 +89,9 @@
 
 @layer utilities {
   .animate-fade-up {
-    animation: tce-fade-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: tce-fade-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-scale-in {
-    animation: tce-scale-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-  .spotlight-card {
-    position: relative;
-    overflow: hidden;
-  }
-  .spotlight-card::before {
-    content: '';
-    pointer-events: none;
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity 250ms ease;
-    background: radial-gradient(
-      420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      hsl(var(--primary) / 0.07),
-      transparent 70%
-    );
-  }
-  .dark .spotlight-card::before {
-    background: radial-gradient(
-      420px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      hsl(var(--accent) / 0.1),
-      transparent 70%
-    );
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .spotlight-card:hover::before {
-      opacity: 1;
-    }
+    animation: tce-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }

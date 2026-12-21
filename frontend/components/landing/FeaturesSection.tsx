@@ -1,91 +1,127 @@
 import {
-  ClipboardList,
-  Clock,
-  EyeOff,
-  FileSearch,
+  Calculator,
+  FileText,
   History,
-  SlidersHorizontal,
+  ListChecks,
+  Lock,
 } from 'lucide-react';
 
-const FEATURE_LIST = [
+const SECONDARY_FEATURES = [
   {
-    icon: ClipboardList,
-    title: 'Weighted rubrics & core idea',
-    description:
-      'Faculty define per-criterion maximum marks, evaluation core ideas, and optional calibration samples. Rubric totals are validated against assignment maximums before saving.',
+    title: 'Weighted rubrics',
+    description: 'Set marks per criterion.',
+    icon: ListChecks,
   },
   {
-    icon: FileSearch,
-    title: 'Written, report & form support',
-    description:
-      'Accepts PDF and Word (.docx) submissions with OCR fallback for scanned work, alongside Google Form links for individual or group team assignments.',
+    title: 'PDF, DOCX, forms',
+    description: 'Scanned files fall back to OCR.',
+    icon: FileText,
   },
   {
-    icon: SlidersHorizontal,
-    title: 'Evidence-backed AI scoring',
-    description:
-      'Submissions are wrapped in untrusted <student_submission> tags and scored per criterion with quoted document evidence, reasoning, and confidence flags.',
+    title: 'Penalties in code',
+    description: 'Late days and caps are calculated, not guessed.',
+    icon: Calculator,
   },
   {
-    icon: Clock,
-    title: 'Deterministic late penalties',
-    description:
-      'Model totals are never trusted directly. Criterion sums, daily late penalties, penalty caps, and hard cutoff windows are computed deterministically in backend code.',
-  },
-  {
-    icon: EyeOff,
-    title: 'Strict release gate',
-    description:
-      'Student endpoints enforce marks.released_at at the API layer. Students never see draft assignments, unreleased marks, AI scores, or AI labels unless enabled.',
-  },
-  {
+    title: 'Full audit trail',
+    description: 'Every edit is logged.',
     icon: History,
-    title: 'Immutable faculty oversight',
-    description:
-      'Original AI marks remain untouched while faculty edits write to final marks. Every status, rubric, and score change records an entry in the audit log.',
   },
 ] as const;
 
 export function FeaturesSection() {
   return (
-    <section id="features" className="scroll-mt-20 border-b border-border bg-bg py-16 sm:py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="max-w-2xl space-y-3">
-          <div className="h-1 w-14 rounded-full bg-accent" aria-hidden="true" />
-          <h2 className="font-heading text-2xl font-semibold text-fg sm:text-3xl">
-            Core capabilities built for academic rigor
-          </h2>
-          <p className="text-base leading-relaxed text-muted-fg">
-            Every workflow separates AI assistance from final grading authority, pairing clear
-            rubric transparency for students with complete auditability for faculty.
-          </p>
-        </div>
+    <section
+      id="features"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col justify-center border-b border-border bg-bg py-16"
+    >
+      <div className="mx-auto w-full max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
+        <h2 className="font-heading text-2xl font-semibold text-secondary sm:text-3xl lg:text-4xl">
+          Built for academic grading
+        </h2>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {FEATURE_LIST.map((feature, idx) => {
-            const Icon = feature.icon;
-            const useYellow = idx % 2 === 1;
-            return (
-              <article
-                key={feature.title}
-                className="rounded-lg border border-border bg-surface p-6 space-y-3"
+        <div className="space-y-5 lg:space-y-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:gap-6">
+            <article className="flex flex-col justify-between gap-7 rounded-lg border border-border bg-surface p-6 lg:p-8">
+              <div className="space-y-1.5">
+                <h3 className="font-heading text-lg font-semibold text-fg">
+                  Evidence-backed scores
+                </h3>
+                <p className="text-sm text-muted-fg">
+                  Every mark cites the student&apos;s text.
+                </p>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="space-y-3 rounded-md border border-border bg-bg p-5"
               >
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
-                      useYellow ? 'bg-accent/25 text-primary' : 'bg-primary/10 text-primary'
-                    }`}
-                  >
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="font-heading text-base font-semibold text-fg">
-                    {feature.title}
-                  </h3>
+                <p className="text-sm leading-relaxed text-fg">
+                  &ldquo;Merge sort keeps{' '}
+                  <mark className="rounded bg-accent/25 px-1 py-0.5 text-fg">
+                    O(n log n) time in all cases
+                  </mark>{' '}
+                  by splitting the input in half.&rdquo;
+                </p>
+                <div>
+                  <span className="inline-flex items-center rounded border border-border bg-surface px-2 py-0.5 text-xs font-medium tabular-nums text-fg">
+                    Marks: 8 / 10
+                  </span>
                 </div>
-                <p className="text-sm leading-relaxed text-muted-fg">{feature.description}</p>
+              </div>
+            </article>
+
+            <article className="flex flex-col justify-between gap-7 rounded-lg border border-border bg-surface p-6 lg:p-8">
+              <div className="space-y-1.5">
+                <h3 className="font-heading text-lg font-semibold text-fg">
+                  Release gate
+                </h3>
+                <p className="text-sm text-muted-fg">
+                  Students see nothing until you release.
+                </p>
+              </div>
+
+              <div
+                aria-hidden="true"
+                className="divide-y divide-border overflow-hidden rounded-md border border-border bg-bg"
+              >
+                <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <span className="text-muted-fg">Faculty view</span>
+                  <span className="font-medium text-success">Visible</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <span className="text-muted-fg">Student view</span>
+                  <span className="inline-flex items-center gap-1.5 font-medium text-fg">
+                    <Lock
+                      className="h-5 w-5 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
+                    Locked
+                  </span>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+            {SECONDARY_FEATURES.map(({ title, description, icon: Icon }) => (
+              <article
+                key={title}
+                className="space-y-4 rounded-lg border border-border bg-surface p-6"
+              >
+                <Icon
+                  className="h-5 w-5 text-primary"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <h3 className="font-heading text-base font-semibold text-fg">
+                    {title}
+                  </h3>
+                  <p className="text-sm text-muted-fg">{description}</p>
+                </div>
               </article>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
     </section>
