@@ -333,6 +333,15 @@ celery -A app.workers.celery_app worker --loglevel=info
 celery -A app.workers.celery_app beat --loglevel=info
 ```
 
+#### Default Seeded Login Credentials
+Running `alembic upgrade head` automatically seeds the core Admin, Faculty, and Student login accounts (and `python -m app.seed` adds extra demo faculty/students, subjects, enrollments, and a sample assignment). All seeded accounts share the default password `testuser` (configurable via `SEED_DEFAULT_PASSWORD` when running `app.seed`):
+
+| Role | Email | Password |
+|---|---|---|
+| **Admin** | `admin@tce.edu` | `testuser` |
+| **Faculty** | `faculty@tce.edu` | `testuser` |
+| **Student** | `student@student.tce.edu` | `testuser` |
+
 ### 4. Start Frontend
 From `frontend/`:
 ```bash
