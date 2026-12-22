@@ -3,7 +3,8 @@
 import { use, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Edit, Eye, Play, Send, Trash2, UploadCloud } from 'lucide-react';
+import { Download, Edit, Eye, Play, Send, Trash2, UploadCloud } from 'lucide-react';
+import { exportSubmissionsToExcelCsv } from '@/lib/export-csv';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
@@ -113,6 +114,17 @@ export default function AssignmentOverviewPage({
               Release marks
             </Button>
           </Link>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={subsLoading || submissions.length === 0}
+            onClick={() =>
+              exportSubmissionsToExcelCsv(assignment.title, assignment.max_marks, submissions)
+            }
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export Excel
+          </Button>
           <Button
             type="button"
             variant="outline"

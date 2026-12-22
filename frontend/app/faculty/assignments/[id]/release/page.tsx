@@ -2,11 +2,17 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Send } from 'lucide-react';
+import { AlertTriangle, Download, Send } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
-import { useReleaseMarks, useReleaseSummary } from '@/lib/queries/faculty';
+import { exportSubmissionsToExcelCsv } from '@/lib/export-csv';
+import {
+  useAssignmentSubmissions,
+  useFacultyAssignment,
+  useReleaseMarks,
+  useReleaseSummary,
+} from '@/lib/queries/faculty';
 
 export default function ReleaseMarksPage({
   params,
@@ -14,6 +20,8 @@ export default function ReleaseMarksPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = use(params);
+  const { data: assignment } = useFacultyAssignment(id);
+  const { data: submissions = [] } = useAssignmentSubmissions(id);
   const { data: summary, isLoading, isError, error, refetch } = useReleaseSummary(id);
   const release = useReleaseMarks(id);
   const [released, setReleased] = useState(false);
@@ -46,7 +54,24 @@ export default function ReleaseMarksPage({
         <span className="text-fg">Release marks</span>
       </nav>
 
-      <h1 className="font-heading text-2xl font-semibold text-fg">Release marks</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-heading text-2xl font-semibold text-fg">Release marks</h1>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={submissions.length === 0}
+          onClick={() =>
+            exportSubmissionsToExcelCsv(
+              assignment?.title ?? 'assignment',
+              assignment?.max_marks ?? 0,
+              submissions
+            )
+          }
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          Export Excel
+        </Button>
+      </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-lg border border-border bg-surface p-5">
