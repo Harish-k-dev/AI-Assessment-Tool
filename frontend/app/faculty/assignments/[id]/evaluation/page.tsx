@@ -2,7 +2,8 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { CheckCheck, Play } from 'lucide-react';
+import { CheckCheck, Download, Play } from 'lucide-react';
+import { exportSubmissionsToExcelCsv } from '@/lib/export-csv';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
@@ -96,6 +97,21 @@ export default function EvaluationDashboardPage({
           >
             <CheckCheck className="h-4 w-4" aria-hidden="true" />
             Bulk approve
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submissions.length === 0}
+            onClick={() =>
+              exportSubmissionsToExcelCsv(
+                assignment?.title ?? 'assignment',
+                assignment?.max_marks ?? 0,
+                submissions
+              )
+            }
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export Excel
           </Button>
         </div>
       </div>
