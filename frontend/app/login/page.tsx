@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { Lock, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useLogin } from '@/lib/queries/auth';
 
@@ -13,11 +12,10 @@ export default function LoginPage() {
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -28,10 +26,7 @@ export default function LoginPage() {
     }
 
     try {
-      const user = await login.mutateAsync({
-        email: normalizedEmail,
-        password,
-      });
+      const user = await login.mutateAsync({ email: normalizedEmail, password });
       const target = user.role ? user.role.toLowerCase() : 'student';
       router.push(`/${target}`);
     } catch (err) {
@@ -40,131 +35,120 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-bg text-fg px-4 py-12">
-      <Image
-        src="/images/tce-bg.webp"
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        aria-hidden="true"
-        className="object-cover object-center scale-105 blur-md"
-      />
-      <div aria-hidden="true" className="absolute inset-0 bg-primary/35 backdrop-blur-[2px]" />
+    <main className="grid min-h-screen grid-cols-1 overflow-hidden bg-bg text-fg md:grid-cols-[3fr_2fr]">
+      <section className="order-1 relative flex min-h-64 items-start justify-start overflow-hidden bg-primary px-8 pt-12 sm:px-12 sm:pt-16 md:order-2 md:min-h-screen md:pt-16">
+        <Image
+          src="/images/tce-banner.png"
+          alt=""
+          fill
+          priority
+          sizes="(max-width: 768px) 100vw, 40vw"
+          className="object-cover object-[center_68%]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-primary/10" />
+        <h1 className="relative z-10 max-w-xl text-left text-primary-fg">
+          <span className="block text-lg font-medium text-primary-fg md:text-xl">Welcome to</span>
+          <span className="mt-1 block text-3xl font-bold leading-tight md:text-[2rem]">
+            Thiagarajar College of Engineering
+          </span>
+        </h1>
+      </section>
 
-      <main className="relative z-10 w-full max-w-md">
-        <div className="rounded-xl border border-border bg-surface p-7 sm:p-8 shadow-md space-y-6">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-fg hover:text-primary transition-colors"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to home
-            </Link>
-            <Link
-              href="/"
-              className="rounded-md border border-border bg-surface px-2.5 py-1 shadow-sm"
-            >
-              <Image
-                src="/images/tce-logo.png"
-                alt="Thiagarajar College of Engineering"
-                width={938}
-                height={241}
-                priority
-                className="h-8 w-auto object-contain"
-              />
-            </Link>
+      <section className="order-2 flex items-center justify-center bg-bg px-5 py-8 sm:px-8 md:order-1 md:px-10 md:py-6">
+        <div className="animate-fade-up w-full max-w-md">
+          <div className="mb-6 flex items-center justify-center">
+            <Image
+              src="/images/tce-logo1.png"
+              alt="Thiagarajar College of Engineering"
+              width={938}
+              height={241}
+              priority
+              className="h-20 w-auto max-w-full object-contain"
+            />
           </div>
 
-          <div>
-            <h1 className="font-heading text-2xl sm:text-3xl font-semibold text-fg">Sign in</h1>
-            <p className="mt-1.5 text-sm text-muted-fg">
-              Use your Thiagarajar College of Engineering account to continue.
-            </p>
+          <div className="rounded-2xl border border-primary/10 bg-surface p-6 shadow-md sm:p-7">
+            <header className="space-y-4">
+              <div className="flex justify-center">
+                <div className="h-14 w-14 overflow-hidden rounded-full">
+                  <Image
+                    src="/images/tce-logo.png"
+                    alt="Thiagarajar College of Engineering emblem"
+                    width={938}
+                    height={241}
+                    className="h-full w-full object-cover object-left"
+                  />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-center font-heading text-xl font-semibold text-primary">
+                  Welcome to TCE COAS
+                </h2>
+                <p className="text-center text-xs text-primary">Sign in to continue</p>
+              </div>
+            </header>
+
+            <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+              <div className="space-y-1">
+                <label htmlFor="email" className="block text-base font-medium text-primary">
+                  Email
+                </label>
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+                  <Mail className="h-5 w-5 shrink-0 text-muted-fg" aria-hidden="true" />
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="Enter your email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-md border-0 bg-transparent px-3 py-2 text-base text-fg placeholder:text-muted-fg focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="password" className="block text-base font-medium text-primary">
+                  Password
+                </label>
+                <div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-3 py-2">
+                  <Lock className="h-5 w-5 shrink-0 text-muted-fg" aria-hidden="true" />
+                  <input
+                    id="password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyUp={(e) => setCapsLock(e.getModifierState('CapsLock'))}
+                    className="w-full rounded-md border-0 bg-transparent px-3 py-2 text-base text-fg placeholder:text-muted-fg focus:outline-none"
+                  />
+                </div>
+                {capsLock && <p className="text-xs text-warning">Caps Lock is on.</p>}
+              </div>
+
+              <div aria-live="polite" aria-atomic="true">
+                {error && (
+                  <p role="alert" className="text-center text-sm text-danger">
+                    {error}
+                  </p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-border bg-bg p-3 text-[10px] leading-snug text-muted-fg">
+                <p className="font-semibold text-fg">Account access</p>
+                <p>Only active TCE accounts added by an administrator can sign in.</p>
+              </div>
+
+              <Button type="submit" disabled={login.isPending} size="lg" className="w-full text-base shadow-md">
+                {login.isPending ? 'Signing in...' : 'Sign in'}
+              </Button>
+            </form>
           </div>
-
-          {error && (
-            <div
-              role="alert"
-              className="rounded-md border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger"
-            >
-              {error}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-fg mb-1.5">
-                TCE Email
-              </label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-fg"
-                  aria-hidden="true"
-                />
-                <input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="College mail ID"
-                  className="w-full rounded-md border border-border bg-bg pl-10 pr-3 py-2.5 text-sm text-fg placeholder:text-muted-fg focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-fg mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-fg"
-                  aria-hidden="true"
-                />
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  onKeyUp={(e) => setCapsLock(e.getModifierState('CapsLock'))}
-                  placeholder="Password"
-                  className="w-full rounded-md border border-border bg-bg pl-10 pr-10 py-2.5 text-sm text-fg placeholder:text-muted-fg focus:outline-none focus:ring-2 focus:ring-ring"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-2.5 text-muted-fg hover:text-fg"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-              {capsLock && <p className="mt-1.5 text-xs text-warning">Caps Lock is on.</p>}
-            </div>
-
-            <Button type="submit" disabled={login.isPending} className="w-full py-2.5 text-sm">
-              {login.isPending ? 'Signing in...' : 'Sign in'}
-            </Button>
-          </form>
-
-          <p className="text-center text-sm text-muted-fg">
-            Forgot password? Contact{' '}
-            <a href="mailto:admin@tce.edu" className="font-medium text-primary hover:underline">
-              admin@tce.edu
-            </a>
-          </p>
         </div>
-      </main>
-    </div>
+      </section>
+    </main>
   );
 }
