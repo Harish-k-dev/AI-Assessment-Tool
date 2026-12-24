@@ -82,7 +82,7 @@ export default function LoginPage() {
               </div>
               <div className="space-y-1">
                 <h2 className="text-center font-heading text-xl font-semibold text-primary">
-                  Welcome to TCE COAS
+                  Welcome to TCE
                 </h2>
                 <p className="text-center text-xs text-primary">Sign in to continue</p>
               </div>
