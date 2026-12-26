@@ -5,7 +5,7 @@ export default function AccessDeniedPage() {
   return (
     <div className="min-h-screen bg-bg text-fg flex flex-col">
       <header className="flex h-14 items-center justify-between border-b border-border bg-primary px-6 text-primary-fg">
-        <Link href="/" className="flex items-center gap-2.5">
+        <Link href="/home" className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-md bg-surface/15">
             <GraduationCap className="h-5 w-5" aria-hidden="true" />
           </div>
@@ -31,7 +31,7 @@ export default function AccessDeniedPage() {
               Sign in with a different account
             </Link>
             <Link
-              href="/"
+              href="/home"
               className="inline-flex h-10 items-center justify-center rounded-md border border-border bg-bg px-4 text-sm font-medium text-fg hover:bg-surface transition-colors"
             >
               Return home

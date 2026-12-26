@@ -1,109 +1,38 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+} from 'lucide-react';
 import { api } from '@/api';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
+import {
+  StudentAssignmentTable,
+  StudentPerformancePanel,
+  StudentQuickActions,
+  StudentRecentSubmissions,
+  StudentSubjectsPanel,
+  type StudentSubmissionActivity,
+  type TaggedStudentAssignment,
+} from '@/components/student/StudentOverviewPanels';
 import { DeadlineChip } from '@/components/ui/DeadlineChip';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { StatusBadge } from '@/components/ui/StatusBadge';
+import { StatCard } from '@/components/ui/StatCard';
 import { formatMarks } from '@/format';
 import { useMe } from '@/lib/queries/auth';
 import { useMySubjects } from '@/lib/queries/student';
-import type { StudentAssignmentOut, SubjectOut } from '@/lib/types';
-
-interface TaggedAssignment {
-  assignment: StudentAssignmentOut;
-  subject: SubjectOut;
-}
-
-function AssignmentTable({
-  items,
-  emptyTitle,
-  emptyDescription,
-  showMarksColumn,
-}: {
-  items: TaggedAssignment[];
-  emptyTitle: string;
-  emptyDescription: string;
-  showMarksColumn?: boolean;
-}) {
-  if (items.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
-  }
-
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-border bg-bg text-xs font-semibold text-muted-fg">
-            <th scope="col" className="px-4 py-3">Assignment</th>
-            <th scope="col" className="px-4 py-3">Subject</th>
-            <th scope="col" className="px-4 py-3">Deadline</th>
-            <th scope="col" className="px-4 py-3">Status</th>
-            {showMarksColumn ? (
-              <th scope="col" className="px-4 py-3 text-right">Max</th>
-            ) : null}
-            <th scope="col" className="px-4 py-3 text-right">Action</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {items.map(({ assignment, subject }) => {
-            const isReleased = assignment.status === 'MARKS_RELEASED';
-            return (
-              <tr key={assignment.id} className="hover:bg-bg/60 transition-colors">
-                <td className="px-4 py-3.5 font-medium text-fg">
-                  <Link
-                    href={
-                      isReleased
-                        ? `/student/assignments/${assignment.id}/result`
-                        : `/student/assignments/${assignment.id}`
-                    }
-                    className="hover:text-primary transition-colors"
-                  >
-                    {assignment.title}
-                  </Link>
-                  {assignment.is_group ? (
-                    <span className="ml-2 text-xs font-normal text-muted-fg">Group</span>
-                  ) : null}
-                </td>
-                <td className="px-4 py-3.5 text-muted-fg whitespace-nowrap">
-                  {subject.code}
-                </td>
-                <td className="px-4 py-3.5">
-                  <DeadlineChip iso={assignment.deadline} />
-                </td>
-                <td className="px-4 py-3.5">
-                  <StatusBadge kind="assignment" status={assignment.status} />
-                </td>
-                {showMarksColumn ? (
-                  <td className="px-4 py-3.5 text-right tabular-nums text-fg whitespace-nowrap">
-                    {formatMarks(Number(assignment.max_marks))}
-                  </td>
-                ) : null}
-                <td className="px-4 py-3.5 text-right whitespace-nowrap">
-                  <Link
-                    href={
-                      isReleased
-                        ? `/student/assignments/${assignment.id}/result`
-                        : `/student/assignments/${assignment.id}`
-                    }
-                    className="text-sm font-medium text-primary hover:underline"
-                  >
-                    {isReleased ? 'View result' : 'Open'}
-                  </Link>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+import type {
+  StudentAssignmentOut,
+  StudentResultOut,
+  SubmissionOut,
+} from '@/lib/types';
 
 function StudentDashboardContent() {
   const { data: me } = useMe();
@@ -111,6 +40,11 @@ function StudentDashboardContent() {
   const viewParam = searchParams.get('view');
   const view: 'all' | 'active' | 'completed' =
     viewParam === 'active' || viewParam === 'completed' ? viewParam : 'all';
+
+  const [nowMs, setNowMs] = useState<number | null>(null);
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   const {
     data: subjects = [],
@@ -128,7 +62,47 @@ function StudentDashboardContent() {
     })),
   });
 
-  const isLoading = subjectsLoading || assignmentQueries.some((q) => q.isLoading);
+  const rawAssignments = subjects.flatMap((subject, idx) =>
+    (assignmentQueries[idx]?.data ?? []).map((assignment) => ({ assignment, subject }))
+  );
+
+  const submissionQueries = useQueries({
+    queries: rawAssignments.map(({ assignment }) => ({
+      queryKey: ['my-submissions', assignment.id],
+      queryFn: () => api.get<SubmissionOut[]>(`/assignments/${assignment.id}/my-submissions`),
+      enabled: Boolean(assignment.id),
+      retry: false,
+    })),
+  });
+
+  const submissionsByAssignment = new Map<string, SubmissionOut[]>();
+  rawAssignments.forEach(({ assignment }, idx) => {
+    submissionsByAssignment.set(assignment.id, submissionQueries[idx]?.data ?? []);
+  });
+
+  const releasedWithSubmission = rawAssignments.filter(({ assignment }) => {
+    if (assignment.status !== 'MARKS_RELEASED') return false;
+    const attempts = submissionsByAssignment.get(assignment.id) ?? [];
+    return attempts.length > 0;
+  });
+
+  const resultQueries = useQueries({
+    queries: releasedWithSubmission.map(({ assignment }) => ({
+      queryKey: ['result', assignment.id],
+      queryFn: () => api.get<StudentResultOut>(`/me/assignments/${assignment.id}/result`),
+      enabled: Boolean(assignment.id),
+      retry: false,
+    })),
+  });
+
+  const resultsByAssignment = new Map<string, StudentResultOut | null>();
+  releasedWithSubmission.forEach(({ assignment }, idx) => {
+    resultsByAssignment.set(assignment.id, resultQueries[idx]?.data ?? null);
+  });
+
+  const isLoading =
+    subjectsLoading ||
+    assignmentQueries.some((q) => q.isLoading);
   const failedQuery = assignmentQueries.find((q) => q.isError);
 
   if (subjectsError) {
@@ -149,27 +123,24 @@ function StudentDashboardContent() {
     );
   }
 
-  const allItems: TaggedAssignment[] = subjects.flatMap((subject, idx) => {
-    const list = assignmentQueries[idx]?.data ?? [];
-    return list.map((assignment) => ({ assignment, subject }));
+  const allItems: TaggedStudentAssignment[] = rawAssignments.map(({ assignment, subject }) => {
+    const attempts = submissionsByAssignment.get(assignment.id) ?? [];
+    const latestSubmission =
+      attempts.find((s) => s.is_latest) ??
+      [...attempts].sort(
+        (a, b) => new Date(b.submitted_at).getTime() - new Date(a.submitted_at).getTime()
+      )[0] ??
+      null;
+    const result = resultsByAssignment.get(assignment.id) ?? null;
+    return { assignment, subject, latestSubmission, result };
   });
 
-  const nowMs = Date.now();
-  const sevenDaysMs = 7 * 24 * 3_600_000;
-
-  const dueSoon = allItems
-    .filter(({ assignment }) => {
-      if (assignment.status !== 'PUBLISHED' || !assignment.deadline) return false;
-      const diff = new Date(assignment.deadline).getTime() - nowMs;
-      return diff >= -24 * 3_600_000 && diff <= sevenDaysMs;
-    })
-    .sort(
-      (a, b) =>
-        new Date(a.assignment.deadline ?? 0).getTime() -
-        new Date(b.assignment.deadline ?? 0).getTime()
-    );
-
-  const nextDue = dueSoon[0] ?? null;
+  const itemsBySubject = new Map<string, TaggedStudentAssignment[]>();
+  allItems.forEach((item) => {
+    const list = itemsBySubject.get(item.subject.id) ?? [];
+    list.push(item);
+    itemsBySubject.set(item.subject.id, list);
+  });
 
   const activeAssignments = allItems
     .filter(({ assignment }) => assignment.status !== 'MARKS_RELEASED')
@@ -184,19 +155,83 @@ function StudentDashboardContent() {
     ({ assignment }) => assignment.status === 'MARKS_RELEASED'
   );
 
-  const attentionLine =
-    dueSoon.length === 0
-      ? 'No assignments due within 7 days.'
-      : `${dueSoon.length} ${dueSoon.length === 1 ? 'assignment' : 'assignments'} due within 7 days.`;
+  const pendingAssignments = activeAssignments.filter(
+    ({ assignment, latestSubmission }) =>
+      assignment.status === 'PUBLISHED' && !latestSubmission
+  );
+
+  const submittedCount = allItems.filter(({ latestSubmission }) => Boolean(latestSubmission)).length;
+
+  const sevenDaysMs = 7 * 24 * 3_600_000;
+  const dueSoon =
+    nowMs === null
+      ? []
+      : pendingAssignments.filter(({ assignment }) => {
+          if (!assignment.deadline) return false;
+          const diff = new Date(assignment.deadline).getTime() - nowMs;
+          return diff >= -24 * 3_600_000 && diff <= sevenDaysMs;
+        });
+  const nextDue = dueSoon[0] ?? pendingAssignments[0] ?? null;
+
+  const scoredItems = completedAssignments.filter((item) => item.result !== null);
+  const averagePct =
+    scoredItems.length > 0
+      ? scoredItems.reduce((sum, item) => {
+          const total = Number(item.result!.total);
+          const max = Number(item.result!.max);
+          return sum + (max > 0 ? (total / max) * 100 : 0);
+        }, 0) / scoredItems.length
+      : null;
+
+  const recentSubmissions: StudentSubmissionActivity[] = rawAssignments
+    .flatMap(({ assignment, subject }) =>
+      (submissionsByAssignment.get(assignment.id) ?? []).map((submission) => ({
+        submission,
+        assignment,
+        subject,
+      }))
+    )
+    .sort(
+      (a, b) =>
+        new Date(b.submission.submitted_at).getTime() -
+        new Date(a.submission.submitted_at).getTime()
+    );
+
+  const subtitleParts = [
+    me?.department,
+    me?.semester ? `Semester ${me.semester}` : null,
+    me?.register_no,
+  ].filter(Boolean);
+
+  const contextMessage =
+    dueSoon.length > 0
+      ? `${dueSoon.length} ${dueSoon.length === 1 ? 'assignment' : 'assignments'} due within 7 days.`
+      : pendingAssignments.length > 0
+        ? `${pendingAssignments.length} pending ${pendingAssignments.length === 1 ? 'assignment' : 'assignments'} awaiting submission.`
+        : 'You are all caught up on your current assignments.';
 
   return (
-    <div className="space-y-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-5">
-        <div>
-          <h1 className="font-heading text-2xl font-semibold text-secondary sm:text-[28px]">
-            {me?.name ? `Hello, ${me.name}` : 'Dashboard'}
-          </h1>
-          <p className="mt-1 text-sm text-muted-fg tabular-nums">{attentionLine}</p>
+    <div className="space-y-6">
+      <header className="rounded-xl border border-border bg-surface px-6 py-5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="font-heading text-2xl font-semibold text-secondary sm:text-[28px]">
+              {me?.name ? `Welcome back, ${me.name}` : 'Student dashboard'}
+            </h1>
+            <p className="text-sm text-muted-fg">{contextMessage}</p>
+            {subtitleParts.length > 0 ? (
+              <p className="text-xs text-muted-fg">{subtitleParts.join(' · ')}</p>
+            ) : null}
+          </div>
+          {nextDue ? (
+            <Link
+              href={`/student/assignments/${nextDue.assignment.id}`}
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover"
+            >
+              Open next due
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null}
         </div>
       </header>
 
@@ -204,144 +239,154 @@ function StudentDashboardContent() {
         <CardSkeletonList count={4} />
       ) : (
         <>
+          <section
+            aria-label="Overview statistics"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            <StatCard
+              label="Total assignments"
+              value={allItems.length}
+              helper={`Across ${subjects.length} ${subjects.length === 1 ? 'subject' : 'subjects'}`}
+              icon={BookOpen}
+              tone="secondary"
+            />
+            <StatCard
+              label="Pending"
+              value={pendingAssignments.length}
+              helper={
+                dueSoon.length > 0
+                  ? `${dueSoon.length} due within 7 days`
+                  : 'No urgent deadlines'
+              }
+              icon={Clock}
+              tone={dueSoon.length > 0 ? 'warning' : 'accent'}
+            />
+            <StatCard
+              label="Submitted"
+              value={submittedCount}
+              helper={`${completedAssignments.length} with marks released`}
+              icon={CheckCircle2}
+              tone="success"
+            />
+            <StatCard
+              label="Average score"
+              value={averagePct !== null ? `${averagePct.toFixed(1)}%` : '—'}
+              helper={
+                scoredItems.length > 0
+                  ? `From ${scoredItems.length} released ${scoredItems.length === 1 ? 'result' : 'results'}`
+                  : 'No marks released yet'
+              }
+              icon={Award}
+              tone="primary"
+            />
+          </section>
+
           {view === 'all' && nextDue ? (
             <section
               aria-labelledby="next-due-heading"
-              className="rounded-lg border border-border border-l-4 border-l-accent bg-surface px-6 py-5"
+              className="rounded-xl border border-border border-l-4 border-l-accent bg-surface px-6 py-4 shadow-sm"
             >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1">
                   <p id="next-due-heading" className="text-xs font-medium text-muted-fg">
-                    Next due · {nextDue.subject.code}
+                    Next upcoming · {nextDue.subject.code}
                   </p>
-                  <h2 className="font-heading text-lg font-semibold text-fg">
+                  <h2 className="font-heading text-base font-semibold text-fg">
                     {nextDue.assignment.title}
                   </h2>
-                  <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <div className="flex flex-wrap items-center gap-4 pt-0.5">
                     <DeadlineChip iso={nextDue.assignment.deadline} />
                     <span className="text-xs text-muted-fg tabular-nums">
-                      Max {formatMarks(Number(nextDue.assignment.max_marks))} marks
+                      Max {formatMarks(nextDue.assignment.max_marks)} marks
                     </span>
                   </div>
                 </div>
                 <Link
                   href={`/student/assignments/${nextDue.assignment.id}`}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-fg transition-colors hover:bg-primary-hover"
+                  className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-md border border-primary/30 bg-primary/10 px-4 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-fg"
                 >
                   Open assignment
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </section>
           ) : null}
 
-          {(view === 'all' || view === 'active') && (
-            <section
-              id="active-assignments"
-              aria-labelledby="active-assignments-heading"
-              className="space-y-3 scroll-mt-24"
-            >
-              <div className="flex items-baseline justify-between gap-4">
-                <h2
-                  id="active-assignments-heading"
-                  className="font-heading text-lg font-semibold text-secondary"
+          <div
+            className={
+              view === 'all'
+                ? 'grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+                : 'space-y-6'
+            }
+          >
+            <div className="min-w-0 space-y-6">
+              {(view === 'all' || view === 'active') && (
+                <section
+                  id="active-assignments"
+                  aria-labelledby="active-assignments-heading"
+                  className="space-y-3 scroll-mt-24"
                 >
-                  Active assignments
-                </h2>
-                <span className="text-xs text-muted-fg tabular-nums">
-                  {activeAssignments.length} total
-                </span>
-              </div>
-              <AssignmentTable
-                items={activeAssignments}
-                showMarksColumn
-                emptyTitle="No active assignments"
-                emptyDescription="Published assignments for your enrolled subjects will appear here."
-              />
-            </section>
-          )}
-
-          {(view === 'all' || view === 'completed') && (
-            <section
-              id="completed-assignments"
-              aria-labelledby="completed-heading"
-              className="space-y-3 scroll-mt-24"
-            >
-              <div className="flex items-baseline justify-between gap-4">
-                <h2
-                  id="completed-heading"
-                  className="font-heading text-lg font-semibold text-secondary"
-                >
-                  Completed assignments
-                </h2>
-                <span className="text-xs text-muted-fg tabular-nums">
-                  {completedAssignments.length} released
-                </span>
-              </div>
-              <AssignmentTable
-                items={completedAssignments}
-                showMarksColumn
-                emptyTitle="No marks released yet"
-                emptyDescription="Results appear here once faculty release marks for an assignment."
-              />
-            </section>
-          )}
-
-          {view === 'all' && (
-            <section aria-labelledby="subjects-heading" className="space-y-3">
-              <h2
-                id="subjects-heading"
-                className="font-heading text-lg font-semibold text-secondary"
-              >
-                Subjects
-              </h2>
-              {subjects.length === 0 ? (
-                <EmptyState
-                  title="No subjects enrolled"
-                  description="Contact admin@tce.edu if your subject enrollments are missing."
-                />
-              ) : (
-                <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-                  <table className="w-full min-w-[480px] border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-border bg-bg text-xs font-semibold text-muted-fg">
-                        <th scope="col" className="px-4 py-3">Code</th>
-                        <th scope="col" className="px-4 py-3">Subject</th>
-                        <th scope="col" className="px-4 py-3 text-right">Open</th>
-                        <th scope="col" className="px-4 py-3 text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {subjects.map((subject, idx) => {
-                        const list = assignmentQueries[idx]?.data ?? [];
-                        const openCount = list.filter((a) => a.status === 'PUBLISHED').length;
-                        return (
-                          <tr key={subject.id} className="hover:bg-bg/60 transition-colors">
-                            <td className="px-4 py-3 font-medium text-secondary whitespace-nowrap">
-                              {subject.code}
-                            </td>
-                            <td className="px-4 py-3 font-medium text-fg">
-                              <Link
-                                href={`/student/subjects/${subject.id}`}
-                                className="hover:text-primary transition-colors"
-                              >
-                                {subject.name}
-                              </Link>
-                            </td>
-                            <td className="px-4 py-3 text-right tabular-nums text-fg">
-                              {openCount}
-                            </td>
-                            <td className="px-4 py-3 text-right tabular-nums text-muted-fg">
-                              {list.length}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h2
+                      id="active-assignments-heading"
+                      className="font-heading text-lg font-semibold text-secondary"
+                    >
+                      Recent and upcoming assignments
+                    </h2>
+                    <span className="text-xs text-muted-fg tabular-nums">
+                      {activeAssignments.length} active
+                    </span>
+                  </div>
+                  <StudentAssignmentTable
+                    items={activeAssignments}
+                    emptyTitle="No active assignments"
+                    emptyDescription="Published assignments for your enrolled subjects will appear here."
+                  />
+                </section>
               )}
-            </section>
-          )}
+
+              {(view === 'all' || view === 'completed') && (
+                <section
+                  id="completed-assignments"
+                  aria-labelledby="completed-heading"
+                  className="space-y-3 scroll-mt-24"
+                >
+                  <div className="flex items-baseline justify-between gap-4">
+                    <h2
+                      id="completed-heading"
+                      className="font-heading text-lg font-semibold text-secondary"
+                    >
+                      Completed assignments
+                    </h2>
+                    <span className="text-xs text-muted-fg tabular-nums">
+                      {completedAssignments.length} released
+                    </span>
+                  </div>
+                  <StudentAssignmentTable
+                    items={completedAssignments}
+                    showScoreColumn
+                    emptyTitle="No marks released yet"
+                    emptyDescription="Results appear here once faculty release marks for an assignment."
+                  />
+                </section>
+              )}
+
+              {view === 'all' && (
+                <StudentSubjectsPanel
+                  subjects={subjects}
+                  itemsBySubject={itemsBySubject}
+                />
+              )}
+            </div>
+
+            {view === 'all' && (
+              <div className="min-w-0 space-y-6">
+                <StudentQuickActions firstSubjectId={subjects[0]?.id} />
+                <StudentPerformancePanel releasedItems={completedAssignments} />
+                <StudentRecentSubmissions submissions={recentSubmissions} />
+              </div>
+            )}
+          </div>
         </>
       )}
     </div>

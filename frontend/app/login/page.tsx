@@ -1,19 +1,48 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { useLogin } from '@/lib/queries/auth';
+import { useLogin, useMe } from '@/lib/queries/auth';
+import type { UserRole } from '@/lib/types';
 
-export default function LoginPage() {
+function roleHome(role: UserRole): string {
+  if (role === 'ADMIN') return '/admin';
+  if (role === 'FACULTY') return '/faculty';
+  return '/student';
+}
+
+function getSafeRedirectTarget(role: UserRole, nextParam: string | null): string {
+  const home = roleHome(role);
+  if (!nextParam || !nextParam.startsWith('/') || nextParam.startsWith('//')) {
+    return home;
+  }
+  if (nextParam === '/login' || nextParam.startsWith('/login?')) {
+    return home;
+  }
+  if (nextParam === home || nextParam.startsWith(`${home}/`) || nextParam.startsWith(`${home}?`)) {
+    return nextParam;
+  }
+  return home;
+}
+
+function LoginContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get('next');
+  const { data: currentUser, isLoading: meLoading, isError: meError } = useMe();
   const login = useLogin();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [capsLock, setCapsLock] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (meLoading || meError || !currentUser) return;
+    router.replace(getSafeRedirectTarget(currentUser.role, nextParam));
+  }, [meLoading, meError, currentUser, nextParam, router]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -27,8 +56,7 @@ export default function LoginPage() {
 
     try {
       const user = await login.mutateAsync({ email: normalizedEmail, password });
-      const target = user.role ? user.role.toLowerCase() : 'student';
-      router.push(`/${target}`);
+      router.replace(getSafeRedirectTarget(user.role, nextParam));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Invalid email or password.');
     }
@@ -150,5 +178,13 @@ export default function LoginPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-bg" />}>
+      <LoginContent />
+    </Suspense>
   );
 }

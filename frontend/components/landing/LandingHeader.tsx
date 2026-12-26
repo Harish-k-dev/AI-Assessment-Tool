@@ -31,7 +31,7 @@ export function LandingHeader() {
     <header className="sticky top-0 z-30 h-16 border-b border-border bg-surface/80 backdrop-blur">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
-          href="/"
+          href="/home"
           className="flex shrink-0 items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Image
