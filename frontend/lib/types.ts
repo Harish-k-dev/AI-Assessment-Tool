@@ -106,6 +106,7 @@ export interface PenaltyPreview {
   hours_late: DecimalString;
   penalty_percent: DecimalString;
   accepts_submission: boolean;
+  closure_reason?: string | null;
 }
 
 export interface StudentAssignmentViewOut {

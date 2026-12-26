@@ -13,12 +13,14 @@ interface SubmitPanelProps {
   assignmentId: string;
   acceptsSubmission: boolean;
   latestAttempt?: SubmissionOut | null;
+  closureReason?: string | null;
 }
 
 export function SubmitPanel({
   assignmentId,
   acceptsSubmission,
   latestAttempt = null,
+  closureReason,
 }: SubmitPanelProps) {
   const [file, setFile] = useState<File | null>(null);
   const [serverError, setServerError] = useState('');
@@ -60,7 +62,7 @@ export function SubmitPanel({
               Submissions are closed
             </h2>
             <p className="mt-1 text-sm text-muted-fg">
-              The submission window or cutoff deadline has passed.
+              {closureReason || 'The submission window or cutoff deadline has passed.'}
             </p>
           </div>
         </div>

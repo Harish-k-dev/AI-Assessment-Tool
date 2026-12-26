@@ -67,6 +67,7 @@ export interface CriterionScoreOut {
   evidence: string | null;
   confidence: string;
   flagged: boolean;
+  flag_reason?: string | null;
 }
 
 export interface FacultySubmissionDetailOut {
@@ -90,6 +91,8 @@ export interface FacultySubmissionDetailOut {
     total_ai_marks: string | null;
     overall_confidence: string | null;
     error: string | null;
+    injection_warning?: string | null;
+    notes?: string | null;
     scores: CriterionScoreOut[];
   } | null;
   marks: {
@@ -260,11 +263,27 @@ export function useBulkApprove(assignmentId: string) {
   });
 }
 
+export function useReEvaluateSubmission(assignmentId: string, sid: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api.post<{ queued: boolean; evaluation_id: string | null; status: string; error?: string | null }>(
+        `/submissions/${sid}/re-evaluate`
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['faculty', 'submissions', sid] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', assignmentId, 'submissions'] });
+      qc.invalidateQueries({ queryKey: ['faculty', 'assignments', assignmentId] });
+    },
+  });
+}
+
 export interface StartEvaluationResult {
   queued: number;
   completed: number;
   failed: number;
   evaluation_ids: string[];
+  errors?: { evaluation_id: string; code: string; message: string }[];
   marks: {
     submission_id: string;
     student_id: string;

@@ -1,9 +1,14 @@
+import logging
 import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
+
+from app.evaluation.errors import EvaluationError
+
+logger = logging.getLogger("app.api.review")
 
 from app.db.models import (
     Assignment,
@@ -131,6 +136,8 @@ def get_submission_detail(
     )
     eval_out: EvaluationOut | None = None
     if ev:
+        meta = ev.raw_output_json.get("_meta", {}) if isinstance(ev.raw_output_json, dict) else {}
+        flag_reasons_map = meta.get("flag_reasons", {}) if isinstance(meta, dict) else {}
         rows = (
             db.query(CriterionScore, RubricCriterion)
             .join(RubricCriterion, RubricCriterion.id == CriterionScore.criterion_id)
@@ -147,6 +154,8 @@ def get_submission_detail(
             total_ai_marks=ev.total_ai_marks,
             overall_confidence=ev.overall_confidence,
             error=ev.error,
+            injection_warning=meta.get("injection_warning") if isinstance(meta, dict) else None,
+            notes=meta.get("notes") if isinstance(meta, dict) else None,
             scores=[
                 CriterionScoreOut(
                     id=cs.id,
@@ -159,6 +168,11 @@ def get_submission_detail(
                     evidence=cs.evidence,
                     confidence=cs.confidence,
                     flagged=cs.flagged,
+                    flag_reason=(
+                        "; ".join(flag_reasons_map[rc.name])
+                        if rc.name in flag_reasons_map and flag_reasons_map[rc.name]
+                        else ("Flagged for manual review (check confidence or evidence)" if cs.flagged else None)
+                    ),
                     edited_by=cs.edited_by,
                 )
                 for cs, rc in rows
@@ -237,9 +251,16 @@ def re_evaluate_submission(
     db.commit()
     try:
         outcome = run_evaluation(ev_id)
-    except Exception:
+        err_msg = None
+    except EvaluationError as exc:
+        logger.warning("Re-evaluation failed eval=%s sub=%s code=%s", ev_id, submission_id, exc.code)
         outcome = "FAILED"
-    return {"queued": True, "evaluation_id": str(ev_id), "status": outcome}
+        err_msg = exc.format_stored()
+    except Exception:
+        logger.exception("Unexpected re-evaluation failure eval=%s sub=%s", ev_id, submission_id)
+        outcome = "FAILED"
+        err_msg = "Unexpected evaluation failure. Check backend logs."
+    return {"queued": True, "evaluation_id": str(ev_id), "status": outcome, "error": err_msg}
 
 
 @router.post("/assignments/{assignment_id}/approve-unflagged")
@@ -282,13 +303,26 @@ def start_evaluation(
 
     completed = 0
     failed = 0
+    errors_out: list[dict] = []
     for eid in eval_ids:
         try:
             outcome = run_evaluation(eid)
             if outcome == "DONE":
                 completed += 1
+        except EvaluationError as exc:
+            failed += 1
+            logger.warning("start_evaluation failed eval=%s code=%s", eid, exc.code)
+            errors_out.append({"evaluation_id": str(eid), "code": exc.code, "message": exc.message})
         except Exception:
             failed += 1
+            logger.exception("Unexpected start_evaluation failure eval=%s", eid)
+            errors_out.append(
+                {
+                    "evaluation_id": str(eid),
+                    "code": "EVALUATION_ERROR",
+                    "message": "Unexpected evaluation failure. Check backend logs.",
+                }
+            )
 
     db.expire_all()
     subs = (
@@ -317,6 +351,7 @@ def start_evaluation(
         "completed": completed,
         "failed": failed,
         "evaluation_ids": [str(eid) for eid in eval_ids],
+        "errors": errors_out,
         "marks": marks_out,
     }
 

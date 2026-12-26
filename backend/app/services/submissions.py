@@ -119,6 +119,17 @@ def get_student_assignment_view(db: Session, student_id: uuid.UUID, assignment_i
             and penalty.accepts_submission(now, assignment.deadline, assignment.hard_cutoff_days)
         )
 
+    closure_reason: str | None = None
+    if not allowed:
+        if assignment.status == AssignmentStatus.MARKS_RELEASED:
+            closure_reason = "Marks have already been released for this assignment."
+        elif assignment.status in {AssignmentStatus.EVALUATING, AssignmentStatus.EVALUATED}:
+            closure_reason = "Evaluation is in progress or completed; submissions are closed."
+        elif assignment.deadline is not None and not penalty.accepts_submission(now, assignment.deadline, assignment.hard_cutoff_days):
+            closure_reason = "The hard cutoff deadline has passed."
+        else:
+            closure_reason = "This assignment is no longer accepting submissions."
+
     return {
         "assignment": assignment,
         "attempts": attempts,
@@ -127,6 +138,7 @@ def get_student_assignment_view(db: Session, student_id: uuid.UUID, assignment_i
             "hours_late": Decimal(str(round(hrs, 2))),
             "penalty_percent": pct,
             "accepts_submission": allowed,
+            "closure_reason": closure_reason,
         },
     }
 

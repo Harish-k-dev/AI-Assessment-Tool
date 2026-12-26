@@ -36,6 +36,7 @@ class CriterionScoreOut(BaseModel):
     evidence: str | None
     confidence: Decimal | None
     flagged: bool
+    flag_reason: str | None = None
     edited_by: uuid.UUID | None
 
 
@@ -48,6 +49,8 @@ class EvaluationOut(BaseModel):
     total_ai_marks: Decimal | None
     overall_confidence: Decimal | None
     error: str | None
+    injection_warning: str | None = None
+    notes: str | None = None
     scores: list[CriterionScoreOut] = Field(default_factory=list)
 
 

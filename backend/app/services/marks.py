@@ -149,6 +149,40 @@ def update_submission_marks(
 
 def approve_submission(db: Session, submission_id: uuid.UUID, faculty_id: uuid.UUID) -> Submission:
     sub, _ = _get_submission_for_faculty(db, submission_id, faculty_id)
+
+    if sub.extraction_quality == "EMPTY":
+        raise HTTPException(
+            409,
+            detail={
+                "error": {
+                    "code": "EMPTY_DOCUMENT",
+                    "message": "Cannot approve an empty document submission. Ask the student to upload a valid file.",
+                }
+            },
+        )
+
+    latest_done = (
+        db.query(Evaluation)
+        .filter(Evaluation.submission_id == sub.id, Evaluation.status == EvalStatus.DONE)
+        .order_by(Evaluation.created_at.desc())
+        .first()
+    )
+    has_scores = (
+        latest_done is not None
+        and db.query(CriterionScore).filter(CriterionScore.evaluation_id == latest_done.id).first()
+        is not None
+    )
+    if not has_scores:
+        raise HTTPException(
+            409,
+            detail={
+                "error": {
+                    "code": "NO_SCORES",
+                    "message": "Cannot approve a submission without evaluated criterion scores.",
+                }
+            },
+        )
+
     try:
         target = transition("submission", sub.status.value, SubmissionStatus.FACULTY_REVIEWED.value)
     except InvalidTransition as exc:

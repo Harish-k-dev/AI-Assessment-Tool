@@ -74,8 +74,9 @@ export default function EvaluationDashboardPage({
                     );
                   } else {
                     const failNote = res.failed > 0 ? `, ${res.failed} failed` : '';
+                    const firstErr = res.errors?.[0]?.message ? ` (${res.errors[0].message})` : '';
                     setBanner(
-                      `Evaluation complete: ${res.completed} evaluated${failNote}. ${res.marks.length} mark record(s) ready.`
+                      `Evaluation finished: ${res.completed} evaluated${failNote}${firstErr}. ${res.marks.length} mark record(s) ready.`
                     );
                   }
                 },

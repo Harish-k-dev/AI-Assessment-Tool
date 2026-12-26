@@ -2,7 +2,7 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Check, Download, ExternalLink } from 'lucide-react';
+import { AlertTriangle, Check, Download, ExternalLink, RefreshCw, ShieldAlert } from 'lucide-react';
 import { ErrorState } from '@/components/common/ErrorState';
 import { CardSkeletonList } from '@/components/common/LoadingSkeleton';
 import { Button } from '@/components/ui/Button';
@@ -12,6 +12,7 @@ import {
   submissionFileUrl,
   useApproveSubmission,
   usePatchCriterionScore,
+  useReEvaluateSubmission,
   useSubmissionDetail,
 } from '@/lib/queries/faculty';
 import type { SubmissionStatus } from '@/status';
@@ -25,6 +26,7 @@ export default function SubmissionReviewPage({
   const { data: sub, isLoading, isError, error, refetch } = useSubmissionDetail(sid);
   const patchScore = usePatchCriterionScore(sid);
   const approve = useApproveSubmission(id, sid);
+  const reEvaluate = useReEvaluateSubmission(id, sid);
   const [msg, setMsg] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'document' | 'text'>('document');
 
@@ -42,6 +44,16 @@ export default function SubmissionReviewPage({
   const markRow = sub.marks?.[0];
   const fileUrl = sub.file_path ? submissionFileUrl(sub.id) : null;
   const isPdf = Boolean(sub.file_path?.toLowerCase().endsWith('.pdf'));
+  const isEmptyDoc = sub.extraction_quality === 'EMPTY';
+  const evalFailed = sub.evaluation?.status === 'FAILED' || sub.status === 'EVAL_FAILED';
+  const canApprove = !isEmptyDoc && !evalFailed && scores.length > 0 && sub.status !== 'RELEASED';
+  const approveBlockReason = isEmptyDoc
+    ? 'Cannot approve an empty document submission.'
+    : evalFailed
+      ? 'Cannot approve a failed evaluation. Retry evaluation first.'
+      : scores.length === 0
+        ? 'No evaluated criterion scores yet.'
+        : undefined;
 
   return (
     <div className="space-y-6 pb-16">
@@ -82,8 +94,29 @@ export default function SubmissionReviewPage({
             </a>
           )}
           <Button
+            variant="outline"
             size="sm"
-            disabled={approve.isPending}
+            disabled={reEvaluate.isPending}
+            onClick={() =>
+              reEvaluate.mutate(undefined, {
+                onSuccess: (res) => {
+                  if (res.status === 'DONE') {
+                    setMsg('Evaluation completed successfully.');
+                  } else {
+                    setMsg(res.error || 'Evaluation failed. Check the error banner below.');
+                  }
+                },
+                onError: (e) => setMsg(e instanceof Error ? e.message : 'Failed to retry evaluation.'),
+              })
+            }
+          >
+            <RefreshCw className={`h-4 w-4 ${reEvaluate.isPending ? 'animate-spin' : ''}`} aria-hidden="true" />
+            {reEvaluate.isPending ? 'Evaluating...' : evalFailed ? 'Retry evaluation' : 'Re-evaluate'}
+          </Button>
+          <Button
+            size="sm"
+            disabled={approve.isPending || !canApprove}
+            title={approveBlockReason}
             onClick={() =>
               approve.mutate(undefined, {
                 onSuccess: () => setMsg('Submission approved.'),
@@ -103,6 +136,32 @@ export default function SubmissionReviewPage({
           className="rounded-md border border-border bg-surface px-4 py-2.5 text-sm text-fg"
         >
           {msg}
+        </div>
+      )}
+
+      {evalFailed && sub.evaluation?.error && (
+        <div
+          role="alert"
+          className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Evaluation failed</p>
+            <p className="mt-0.5 text-fg">{sub.evaluation.error}</p>
+          </div>
+        </div>
+      )}
+
+      {sub.evaluation?.injection_warning && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-fg"
+        >
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+          <div>
+            <p className="font-semibold text-warning">Prompt-injection warning</p>
+            <p className="mt-0.5">{sub.evaluation.injection_warning}</p>
+          </div>
         </div>
       )}
 
@@ -165,7 +224,9 @@ export default function SubmissionReviewPage({
 
           {scores.length === 0 ? (
             <div className="p-5 text-sm text-muted-fg">
-              No scores yet. Return to Submissions and click <strong className="text-fg">Run evaluation</strong>.
+              {evalFailed
+                ? (sub.evaluation?.error || 'Evaluation failed. Use Retry evaluation above to try again.')
+                : <>No scores yet. Return to Submissions and click <strong className="text-fg">Run evaluation</strong>.</>}
             </div>
           ) : (
             <ul className="divide-y divide-border">
@@ -180,10 +241,15 @@ export default function SubmissionReviewPage({
                     <div className="space-y-1">
                       <h3 className="font-medium text-sm text-fg">{s.criterion_name}</h3>
                       {s.flagged ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning">
-                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                          Flagged for review
-                        </span>
+                        <div className="space-y-0.5">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-warning">
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            Flagged for review
+                          </span>
+                          {s.flag_reason ? (
+                            <p className="text-xs text-muted-fg">{s.flag_reason}</p>
+                          ) : null}
+                        </div>
                       ) : null}
                     </div>
                     <span className="text-xs text-muted-fg tabular-nums">

@@ -199,6 +199,7 @@ export default function StudentAssignmentDetailPage() {
                 assignmentId={assignment.id}
                 acceptsSubmission={penalty_preview.accepts_submission}
                 latestAttempt={attempts[0] ?? null}
+                closureReason={penalty_preview.closure_reason}
               />
             )}
           </ScrollReveal>

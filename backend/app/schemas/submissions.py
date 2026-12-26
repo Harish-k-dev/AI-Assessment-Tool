@@ -46,6 +46,7 @@ class PenaltyPreview(BaseModel):
     hours_late: Decimal
     penalty_percent: Decimal
     accepts_submission: bool
+    closure_reason: str | None = None
 
 
 class StudentAssignmentViewOut(BaseModel):
